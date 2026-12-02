@@ -4,6 +4,9 @@ Plan a multi-leg trip one leg at a time, mixing Bay Area transit (every operator
 511.org's regional feed) with walking and cycling. You choose every ride, walk, bike ride and
 wait yourself, so the trip can be the quickest one or the one you want to take.
 
+**Try it at <https://danielkarp.github.io/incremental_routing/>.** It runs in a recent browser,
+on a computer or a phone, with nothing to install and no account.
+
 - Build a trip forwards and backwards from transit, walk, bike and wait legs.
 - The lines nearby are listed as soon as you choose Transit, and the map shows where each one
   goes. Pick lines and stops in the list or on the map, and filter them as you type.
