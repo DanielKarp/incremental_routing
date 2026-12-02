@@ -1,7 +1,7 @@
 # Deploying and developing
 
 How to run your own copy of Incremental Routing on a web host, with this repository's own
-Cloudflare setup as the example, and how to work on it on your own machine.
+GitHub Pages setup as the example, and how to work on it on your own machine.
 [README.md](README.md) describes what the app does and how it works.
 
 ## Host it anywhere
@@ -28,33 +28,33 @@ timetable, at about 9 MB.
   every visit (`Cache-Control: no-cache`). Every other file has a hash in its name and can be
   kept for good (`Cache-Control: public, max-age=31536000, immutable`). `_headers` sets this
   for hosts that read it, such as Cloudflare and Netlify. Elsewhere, set the same headers in
-  the host's own settings. A host that can't set headers works too. Browsers then keep the
-  manifest for as long as the host's default (10 minutes on GitHub Pages), so a new timetable
-  can take that long to reach them. They also check the timetable for changes now and then,
-  which is a quick request, not a new download.
+  the host's own settings. A host that can't set headers, such as GitHub Pages, works too.
+  Browsers then keep the manifest for as long as the host's default (10 minutes on GitHub
+  Pages), so a new timetable can take that long to reach them. They also check the timetable
+  for changes now and then, which is a quick request, not a new download.
 - **Compression.** The timetable is already gzipped, so serve it as it is. A host that also
   sends it with `Content-Encoding: gzip` works too: the app looks at the data it receives, not
   the headers.
 - **The address.** The site can be at the root of a domain or subdomain, such as
   `trips.example.com`, or under a path, such as `example.github.io/incremental_routing/`. For
-  a path, build it for that path: `npm run build -- --base /incremental_routing/`.
+  a path, build it for that path: `npm run build -- --base /incremental_routing/`. The Deploy
+  workflow does this by itself on GitHub Pages.
 - **A weekly rebuild.** Agencies change their schedules, and 511.org's feed follows, so build
   and upload the site again every week. The Deploy workflow
-  ([.github/workflows/deploy.yml](.github/workflows/deploy.yml)) does this for Cloudflare. For
-  another host, replace its last step, `npm run deploy`, with `npm run build` and the host's
-  own upload step.
+  ([.github/workflows/deploy.yml](.github/workflows/deploy.yml)) does this for GitHub Pages.
+  For another host, replace its Pages steps (the last three of its build job, and its publish
+  job) with `npm run build` and the host's own upload step.
 
 **Some hosts:**
 
-- **Cloudflare:** free, and it reads `_headers`. This is the example below, and what this
-  repository uses.
-- **Netlify:** reads `_headers`.
-- **Vercel:** the headers go in its own `vercel.json`.
-- **GitHub Pages:**
-  - free for public repositories only; a private one needs a paid plan;
+- **GitHub Pages:** the example below, and what this repository uses.
+  - free for public repositories; a private one needs a paid plan;
   - it can't set headers;
   - it serves the site from a path (`<user>.github.io/<repository>/`) unless you give it your
     own domain.
+- **Cloudflare:** free, and it reads `_headers`.
+- **Netlify:** reads `_headers`.
+- **Vercel:** the headers go in its own `vercel.json`.
 
 ### Walk and bike routing
 
@@ -78,13 +78,12 @@ each walk or bike leg, and it counts each person's requests separately. A routin
 needs a key can't be used yet: anyone can read what's built into the page, so it would have to
 be each person's own key, and the app has no way to take one.
 
-## Example: Cloudflare (free)
+## Example: GitHub Pages (free)
 
-This is how this repository is deployed. The site's files are the static assets of a
-Cloudflare Worker with no code of its own ([frontend/wrangler.jsonc](frontend/wrangler.jsonc)),
-which Cloudflare's free plan serves on your own domain. A GitHub Actions workflow builds the
-timetable from 511.org's feed and deploys the site whenever `main` changes, and again every
-Monday morning, so the schedules stay current.
+This is how this repository is published. A GitHub Actions workflow builds the timetable from
+511.org's feed and publishes the site on GitHub Pages whenever `main` changes, and again every
+Monday morning, so the schedules stay current. Pages can serve it on a subdomain of your own
+domain, with HTTPS.
 
 Anyone with the address can use it: there are no logins. Each person's plans stay in their own
 browser (they can save them as JSON files to keep or share), and the site stores none of them.
@@ -93,46 +92,47 @@ Walk and bike routes come from the public FOSSGIS Valhalla server, free under a 
 
 You need:
 
-- a Cloudflare account, with your domain on it;
-- this repository on GitHub (yours, or a fork), with Actions enabled;
-- a free 511.org API token: <https://511.org/open-data/token>.
+- this repository on GitHub (yours, or a fork), public, with Actions enabled;
+- a free 511.org API token: <https://511.org/open-data/token>;
+- for your own address, a domain whose DNS you can change (this example uses Cloudflare's).
 
 One-time setup:
 
-1. **A Cloudflare API token.** In the Cloudflare dashboard, go to *My Profile → API Tokens →
-   Create Token* and use the *Edit Cloudflare Workers* template. Under *Account Resources*
-   pick your account, and under *Zone Resources* your domain. Create it and copy the token;
-   it's shown only once.
-2. **Your account ID.** Open your domain's *Overview* page in the dashboard: the account ID is
-   under *API*, on the right. It's also the 32-character code in the dashboard's address,
-   `dash.cloudflare.com/<account ID>/…`. If you've never used Workers, open *Workers & Pages*
-   once too, so that Cloudflare sets up your `workers.dev` subdomain.
-3. **Three repository secrets.** On GitHub, in the repository's *Settings → Secrets and
-   variables → Actions*, add a *New repository secret* for each:
-
-   - `CLOUDFLARE_API_TOKEN`: the token from step 1;
-   - `CLOUDFLARE_ACCOUNT_ID`: the account ID from step 2;
-   - `API_511_KEY`: your 511.org token.
+1. **The 511.org token.** On GitHub, in the repository's *Settings → Secrets and variables →
+   Actions*, add a *New repository secret* named `API_511_KEY`, with your token.
+2. **Turn on Pages.** In *Settings → Pages*, under *Build and deployment*, set *Source* to
+   *GitHub Actions*.
+3. **Your subdomain** (optional; without one, the site is at
+   `https://<user>.github.io/<repository>/`).
+   - In Cloudflare's dashboard, open your domain's *DNS → Records* and add a record: type
+     *CNAME*, name `trips` (for `trips.example.com`), target `<user>.github.io`, with *Proxy
+     status* set to *DNS only*. GitHub can then issue the site's certificate.
+   - In the repository's *Settings → Pages*, enter `trips.example.com` under *Custom domain*
+     and save. Once the DNS check passes, tick *Enforce HTTPS*; the certificate can take a
+     few minutes to an hour.
+   - Recommended: verify the domain in your own GitHub settings (*Settings → Pages → Add a
+     domain*), so that no other account can use it for a site.
 4. **The first deploy.** In the repository's *Actions* tab, choose *Deploy*, then *Run
    workflow* on `main`. It runs the tests, downloads the feed and builds the timetable (a
-   couple of minutes), and deploys the site as the Worker `incremental-routing`. The site is
-   then up at the `workers.dev` address at the end of the deploy step's log.
-5. **Your domain.** In the dashboard, go to *Workers & Pages →* `incremental-routing` *→
-   Settings → Domains & Routes → Add → Custom domain*, and enter a name on your domain, such
-   as `trips.example.com`. Cloudflare adds the DNS record and the certificate, and the site is
-   there within minutes.
+   couple of minutes), and publishes the site. Its address is in the *Publish* job's summary.
+
+The site is built for its address, so if you add or change the custom domain after a deploy,
+run *Deploy* once more.
 
 After that:
 
 - Every push to `main` deploys, and every Monday a run rebuilds the timetable from that week's
-  feed. A run that fails (511.org is down, say) deploys nothing, so the site keeps the
-  timetable it has, and GitHub emails you. *Run workflow* tries again.
-- In a public repository, GitHub turns off scheduled workflows after 60 days without
-  activity. If the Monday runs stop, turn *Deploy* back on in the *Actions* tab.
+  feed. A run that fails (511.org is down, say) publishes nothing, so the site keeps the
+  timetable it has, and GitHub emails you. The next Monday's run tries again, or *Run
+  workflow* does now.
+- GitHub turns off a public repository's scheduled workflows after 60 days without a commit.
+  To keep the Monday runs going, a run that finds no commit in the last 50 days adds an empty
+  one ("Keep the weekly timetable update scheduled"). While you're committing, it does nothing.
 - To change the routing settings, add them as repository variables, named as above
   (`VITE_ROUTING_PROVIDER`, `VITE_VALHALLA_ROUTE_URL`): *Settings → Secrets and variables →
   Actions → Variables*. The next deploy builds with them.
-- Every request is for a static file, which Cloudflare serves free without limit.
+- The site is about 10 MB, well within GitHub Pages' limits (a 1 GB site, and 100 GB of
+  traffic a month).
 
 ## Develop locally
 
@@ -153,10 +153,8 @@ npm run dev                 # http://localhost:5173
 - `npm run dev` asks the same routing server as the site.
   `VITE_ROUTING_PROVIDER=straight-line npm run dev` needs none (see
   [Walk and bike routing](#walk-and-bike-routing)).
-- `npm run preview` builds the site and serves it as Cloudflare does, with `wrangler dev`, at
-  <http://localhost:8787>.
-- `npm run deploy` deploys from your machine (`npx wrangler login` first), as the workflow
-  does.
+- `npm run preview` builds the site and serves the build, as a host would, at
+  <http://localhost:4173>.
 
 ### The transit data
 

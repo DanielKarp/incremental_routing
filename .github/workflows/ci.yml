@@ -54,6 +54,3 @@ jobs:
         run: npx tsc
       - name: Build
         run: npx vite build
-      # wrangler.jsonc and the built site, checked as a deploy would, without deploying.
-      - name: Check the Cloudflare settings
-        run: npx wrangler deploy --dry-run

@@ -1,12 +1,11 @@
-# Deploys the site to Cloudflare: the checks, then a fresh timetable from 511.org's feed, then
-# `npm run deploy` (the built app, with the timetable, as a Cloudflare Worker's static assets).
-# On every push to main, every Monday morning (so the timetable follows the agencies' schedule
-# changes), and by hand from the Actions tab (Deploy > Run workflow).
+# Publishes the site on GitHub Pages: the checks, then a fresh timetable from 511.org's feed,
+# then the built app, with the timetable, as the Pages site. On every push to main, every Monday
+# morning (so the timetable follows the agencies' schedule changes), and by hand from the
+# Actions tab (Deploy > Run workflow).
 #
-# Repository secrets (Settings > Secrets and variables > Actions), as DEPLOY.md describes:
-#   API_511_KEY             511.org's free token, to download the feed
-#   CLOUDFLARE_API_TOKEN    an API token from the "Edit Cloudflare Workers" template
-#   CLOUDFLARE_ACCOUNT_ID   the Cloudflare account to deploy to
+# Needs, once (DEPLOY.md): Settings > Pages > Source set to "GitHub Actions", and the repository
+# secret (Settings > Secrets and variables > Actions)
+#   API_511_KEY   511.org's free token, to download the feed
 # and, if set, the repository variables VITE_ROUTING_PROVIDER and VITE_VALHALLA_ROUTE_URL (walk
 # and bike routing; the defaults need neither).
 name: Deploy
@@ -19,9 +18,9 @@ on:
     - cron: "23 12 * * 1"
   workflow_dispatch:
 
-# One deploy at a time: a later one waits for the one under way rather than cancel it.
+# One run at a time: a later one waits for the one under way rather than cancel it.
 concurrency:
-  group: deploy
+  group: pages
   cancel-in-progress: false
 
 permissions:
@@ -32,8 +31,8 @@ jobs:
     name: Checks
     uses: ./.github/workflows/ci.yml
 
-  deploy:
-    name: Build the timetable and deploy
+  build:
+    name: Build the timetable and the site
     needs: checks
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -51,7 +50,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       # Downloads the feed (about 60 MB) and writes frontend/public/data. If anything fails, so
-      # does the job, and nothing is deployed: the site keeps its last timetable.
+      # does the run, and nothing is published: the site keeps its last timetable.
       - name: Build the timetable
         working-directory: builder
         env:
@@ -62,17 +61,63 @@ jobs:
         run: |
           file=$(jq -er .timetable.file manifest.json)
           test -s "$file"
-          echo "Deploying $file ($(stat -c %s "$file") bytes)"
+          echo "Publishing $file ($(stat -c %s "$file") bytes)"
 
       - name: Install
         working-directory: frontend
         run: npm ci
-      - name: Deploy
+      # Where Pages serves the site: under /<repository>/ on github.io, or at the root of your
+      # own domain once one is set (Settings > Pages > Custom domain).
+      - name: Find the site's address
+        id: pages
+        uses: actions/configure-pages@v6
+      - name: Build the site
         working-directory: frontend
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
           # Built into the page; empty (the default router) unless set as repository variables.
           VITE_ROUTING_PROVIDER: ${{ vars.VITE_ROUTING_PROVIDER }}
           VITE_VALHALLA_ROUTE_URL: ${{ vars.VITE_VALHALLA_ROUTE_URL }}
-        run: npm run deploy
+        # "/incremental_routing/", or "/" for a domain (base_path is "" or "/" then).
+        run: npm run build -- --base "${BASE_PATH%/}/"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: frontend/dist
+
+  deploy:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  # GitHub turns off a public repository's schedules after 60 days without a commit, which
+  # would stop the Monday updates. After 50 quiet days the Monday run commits (an empty commit)
+  # to keep them on. A commit pushed with the workflow's token starts no workflow, so it
+  # deploys nothing. It runs whether or not the build worked, so a long 511 outage can't stop
+  # the schedule either.
+  keepalive:
+    name: Keep the schedule on
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Commit if the repository has been quiet for 50 days
+        run: |
+          days=$(( ($(date +%s) - $(git log -1 --format=%ct)) / 86400 ))
+          echo "The last commit was $days days ago."
+          if [ "$days" -lt 50 ]; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "Keep the weekly timetable update scheduled" \
+            -m "GitHub turns off a public repository's schedules after 60 days without a commit."
+          git push

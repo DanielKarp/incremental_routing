@@ -16,8 +16,6 @@ frontend/public/data/
 # Node
 node_modules/
 frontend/dist/
-# wrangler dev's local state
-.wrangler/
 
 # Editors / OS
 .DS_Store

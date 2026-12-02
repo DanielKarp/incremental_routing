@@ -5,8 +5,8 @@ cycling and walking. Instead of asking a journey planner for "the best route", y
 every leg yourself and the app keeps the itinerary consistent in space and time.
 
 This document describes the planner as built (the MVP plus refinements, served since M13 as
-a static site on Cloudflare), the data sources and decisions behind it, and what might come
-next.
+a static site, on GitHub Pages since M15), the data sources and decisions behind it, and what
+might come next.
 
 ---
 
@@ -28,8 +28,8 @@ built from either end.
 
 **In scope**
 
-- Anyone with the address, in a browser. It's a static site on Cloudflare's free plan, with
-  no logins (decisions 13, 22 and 23). There are no accounts: each person's plans stay in their
+- Anyone with the address, in a browser. It's a static site on GitHub Pages, with no logins
+  (decisions 13, 22, 23 and 24). There are no accounts: each person's plans stay in their
   own browser.
 - Transit schedules for every Bay Area operator, from the **511 SF Bay regional feed** (static
   GTFS; decisions 7 and 9).
@@ -239,13 +239,13 @@ stations, and Photon or Nominatim (fair use) could cover addresses.
 ## 6. Architecture
 
 ```
-Browser                                      Cloudflare, free plan: static files
+Browser                                      GitHub Pages: static files
 ┌──────────────────────────────────┐   GET   ┌──────────────────────────────────────┐
 │ React + MapLibre                 │◀────────│ the built app (dist/)                │
 │ plan/  pure plan rules (TS)      │         │ data/manifest.json                   │
 │ components/  map, lists, leg     │         │ data/timetable-<hash>.sqlite.gz      │
 │   builder, itinerary             │         └──────────────────────────────────────┘
-│ localStorage + JSON export       │                            ▲ npm run deploy
+│ localStorage + JSON export       │                            ▲ deploy-pages
 │                                  │         GitHub Actions, Deploy (push to main,
 │ Web Worker: timetable/ (sql.js)  │         Mondays, by hand): 511.org feed ─▶
 │   stops, departures, arrivals,   │         builder/ ir-build-data ─▶ public/data
@@ -284,16 +284,17 @@ from the page (decision 23). The build settings `VITE_ROUTING_PROVIDER` and
 requests from any site and needs no key. Everything the site serves is a static file, and a
 path with no file is a 404.
 
-**Deployment.** `frontend/wrangler.jsonc` describes the site (static assets, with no Worker
-script), and `npm run deploy` builds and deploys it. The Deploy workflow
-(`.github/workflows/deploy.yml`) does that on every push to `main`, every Monday at 12:23 UTC
-and by hand: it runs the checks (CI), builds the timetable from that day's feed (with the
-`API_511_KEY` secret) and deploys with the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
-secrets. Repository variables of the same names can change the routing settings. A run that
-fails deploys nothing, so the site keeps its last timetable; one deploy runs at a time. CI runs
-the same checks on every push and pull request. Locally, `npm run dev` serves the app with
-Vite, and `npm run preview` serves the production build as Cloudflare does, under
-`wrangler dev`. Any other host that serves files can serve the build too (DEPLOY.md).
+**Deployment** (decision 24). The Deploy workflow (`.github/workflows/deploy.yml`) publishes
+the site on GitHub Pages on every push to `main`, every Monday at 12:23 UTC and by hand: it
+runs the checks (CI), builds the timetable from that day's feed (with the `API_511_KEY`
+secret), builds the app for the address Pages gives it (under `/<repository>/`, or at the root
+of a custom domain) and publishes both. Repository variables of the same names can change the
+routing settings. A run that fails publishes nothing, so the site keeps its last timetable; one
+run goes at a time. After 50 days without a commit, the Monday run makes an empty one, since
+GitHub turns off a public repository's schedules after 60. CI runs the same checks on every
+push and pull request. Locally, `npm run dev` serves the app with Vite, and `npm run preview`
+serves the production build. Any other host that serves files can serve the build too
+(DEPLOY.md).
 
 Times without an offset are read as Bay Area local time (the manifest's `default_timezone`),
 and answers carry the offset (`-07:00` or `-08:00`). The UI always shows Bay Area time,
@@ -371,6 +372,27 @@ fix them automatically.
 | M12 ✅ | Smoother flow | A click on the map opens the walk and bike menu, and the start pin can be dragged. Undo stays in reach, names its step and survives a reload. Legs can be removed mid-trip, and places renamed where they're shown. The list can be filtered and says what it searched, a picked trip is checked against the walk to its stop, and on phones the map stays in view. |
 | M13 ✅ | A free static site | The browser downloads the whole timetable, in a compact file, and searches it itself; one Cloudflare Worker gives walk and bike routes. Anyone with the address can use it, with no logins. GitHub Actions tests every push and deploys `main`, with a fresh timetable every Monday. The server and Docker are gone, and the example trips come out as before. |
 | M14 ✅ | No Worker | The browser asks Valhalla for walk and bike routes itself, so the site is static files only and any host can serve it. Routers that need a key (openrouteservice, Stadia Maps) are gone until users can bring their own. |
+| M15 ✅ | GitHub Pages | The site is published on GitHub Pages, at an address on the owner's domain, and keeps updating every Monday with no one to look after it. |
+
+### M15 notes
+
+- **Why** (decision 24). The repository is public, so Pages is free, and it needs no account
+  or token besides GitHub's. Cloudflare's setup needed an API token and account ID as well.
+- **The workflow.** Checks, then a build job (the timetable, then the app, built for the
+  address `actions/configure-pages` reports, and uploaded as the Pages artifact), then a
+  publish job (`actions/deploy-pages`, in the `github-pages` environment). A keepalive job
+  runs on the schedule, whether or not the build worked, and makes an empty commit when the
+  last one is 50 days old or more.
+- **Removed.** `wrangler`, `wrangler.jsonc` and `npm run deploy`. `npm run preview` is Vite's
+  own now. `public/_headers` stays for hosts that read it.
+- **Checked.**
+  - The build for `/incremental_routing/` and the one for the root, each served as plain
+    files at its address, loaded the timetable, listed departures and routed a walk through
+    Valhalla, with no missing files or page errors.
+  - The keepalive step, run on a repository last committed 10 days ago, did nothing; on one
+    last committed 55 days ago, it committed and pushed.
+  - actionlint passed on both workflows. The Pages steps themselves only run on `main`, so the
+    first deploy is their first run.
 
 ### M14 notes
 
@@ -1015,9 +1037,9 @@ record of it.
     share. *Save plan (.json)* and *Open plan…* cover keeping a plan and sending it to
     someone.
 13. **Shared as a public website, with no logins** (revised in M13). The app is a static site
-    on Cloudflare's free plan, on the owner's domain, and anyone with the address can use it.
+    on GitHub Pages, on the owner's domain, and anyone with the address can use it.
     Each person's plans stay in their own browser, and the site stores none of them. Anyone
-    can deploy their own copy, with their own 511 key, on Cloudflare or any other host that
+    can deploy their own copy, with their own 511 key, on GitHub Pages or any other host that
     serves files (DEPLOY.md); the code is MIT-licensed. *Until M13:* the app ran in Docker on
     a Linux home server, reached through a Cloudflare tunnel, and Cloudflare Access let in
     only the listed email addresses.
@@ -1065,7 +1087,7 @@ record of it.
     into one compact file (8.6 MB gzipped), which the browser downloads once, keeps, and
     searches itself with sql.js, in a Web Worker. Walk and bike routes came from one
     Cloudflare Worker, which kept any router key, until M14 (decision 23). There is no
-    server, database or container to run: Cloudflare serves the files for free, and a GitHub
+    server, database or container to run: a free host serves the files, and a GitHub
     Actions workflow rebuilds the timetable from 511's feed and redeploys every Monday and on
     every push to `main`. The browser's queries give the server's answers exactly (but for
     shapes, simplified to 5 m), and the server is gone. The cost is the first visit's
@@ -1078,6 +1100,14 @@ record of it.
     can be kept secret, so only routers without one work (if one with a key is ever needed,
     each user would bring their own); the routing server sees each user's IP address with the
     ends of each leg; and changing the router means a rebuild.
+24. **Published on GitHub Pages** (M15). With the repository public, Pages is free, and the
+    workflow publishes to it with its own token, so the only credential to keep is 511's.
+    Pages can't set caching headers: browsers re-check the manifest and the timetable every
+    10 minutes, a quick request rather than a download, and a new timetable can take that
+    long to reach them. A site on a custom domain (a subdomain of the owner's, on
+    Cloudflare's DNS) is built for that address. The Monday run commits after 50 days without
+    a commit, as GitHub turns a public repository's schedules off after 60, so the timetable
+    keeps updating with nobody committing.
 
 **Risks:**
 
@@ -1088,15 +1118,15 @@ record of it.
   it the public Valhalla server, which counts each user's requests on their own. A few people
   are well within fair use; heavy use would need a routing service with a key, which users
   would bring themselves (decision 23).
-- **The weekly refresh can stop.** A failed build deploys nothing, so the site keeps a
+- **The weekly refresh can stop.** A failed build publishes nothing, so the site keeps a
   timetable that grows older until a run succeeds; GitHub emails the owner about each
-  failure. In a public repository GitHub also turns schedules off after 60 days without
-  activity.
+  failure. GitHub turns a public repository's schedules off after 60 days without a commit,
+  so the Monday run commits after 50 quiet days (decision 24).
 - **The first visit downloads 8.6 MB.** On a slow connection the departures take a while to
-  appear the first time (the panel shows the progress). Cloudflare serves files of up to
-  25 MiB, so the timetable has room to grow.
-- **Free services without an SLA** (511.org, FOSSGIS Valhalla, OpenFreeMap, Cloudflare's free
-  plan, GitHub Actions). Their quotas are fine for a few people. The provider interface and
+  appear the first time (the panel shows the progress). GitHub Pages takes sites of up to
+  1 GB, so the timetable has room to grow.
+- **Free services without an SLA** (511.org, FOSSGIS Valhalla, OpenFreeMap, GitHub Pages and
+  Actions). Their quotas are fine for a few people. The provider interface and
   the style URL make the router and the map swappable.
 
 ## 10. What's next
