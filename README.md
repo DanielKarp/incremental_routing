@@ -43,8 +43,8 @@ map](docs/screenshots/trip-2-transfer.jpg)
 the Express to San Francisco, bike across the city to the Ferry Building, take the ferry to
 Oakland and bike to the lake.
 
-![The itinerary for a bike ride to Mountain View Caltrain, the Express to San Francisco, a bike
-ride to the Ferry Building and the start of the ferry to Oakland, with the whole trip on the
+![The itinerary for a bike ride to Mountain View Caltrain, a wait, the Express to San Francisco
+and a bike ride to the Ferry Building, with the whole trip, ferry included, on the
 map](docs/screenshots/trip-3-bike.jpg)
 
 **Three agencies, three kinds of transit and a bike.** East San Jose to the Marina: bike to
@@ -95,7 +95,7 @@ north to Milpitas and back south to the airport](docs/screenshots/trip-5-the-lon
 
      With *Get to the stop by Bike* and a wider radius, each row gives the ride to its stop:
 
-     <img src="docs/screenshots/bike-access.png" width="380" alt="Next leg set to reach the
+     <img src="docs/screenshots/bike-access.png" width="340" alt="Next leg set to reach the
      stop by bike within 3 km, filtered to Caltrain: each row says how many minutes by bike">
 
      Pick a time, or click a line's name for its next departure (or last arrival). You can
@@ -106,7 +106,7 @@ north to Milpitas and back south to the airport](docs/screenshots/trip-5-the-lon
      you can make (*Take the 9:55 AM instead*). *← Lines* stays at the top while you scroll
      the stops; it, or Escape, goes back to the list as you left it.
 
-     ![Choosing where to get off the 38R: the stops with their times in the panel, and the
+     ![Choosing where to get off the 38R: the stops with their times under Next leg, and the
      trip with its stops on the map](docs/screenshots/stop-chooser.jpg)
 
      When you change from another ride, the list notes the agency's transfer rules. It warns
@@ -133,7 +133,7 @@ north to Milpitas and back south to the airport](docs/screenshots/trip-5-the-lon
      a time to see how far it can move. An end that meets a ride directly is fixed. Next to a
      wait, or at either end of the plan, it can move. A leg can't run into its neighbours.
 
-     <img src="docs/screenshots/leg-times.png" width="380" alt="Editing the walk between BART
+     <img src="docs/screenshots/leg-times.png" width="340" alt="Editing the walk between BART
      and the bus: its arrival time is selected, and a note says it leaves as the ride arrives
      and can take up to 7 min, keeping the departure">
    - *Switch to bike* / *Switch to walk* re-routes a leg.
