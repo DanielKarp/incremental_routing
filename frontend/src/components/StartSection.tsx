@@ -69,7 +69,11 @@ export function StartSection(props: Props) {
             {!locked && (
               <>
                 {moving ? ' · click the map to move it · ' : ' · '}
-                <button type="button" className="link" onClick={moving ? onCancelMove : onMove}>
+                <button
+                  type="button"
+                  className={moving ? 'link neutral' : 'link'}
+                  onClick={moving ? onCancelMove : onMove}
+                >
                   {moving ? 'Cancel' : 'Move'}
                 </button>
               </>

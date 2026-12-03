@@ -23,7 +23,7 @@ describe('the timetable status', () => {
       '<p class="error grow" role="alert">Couldn&#x27;t load the timetable: ' +
         'No timetable at /data/manifest.json.</p>',
     );
-    expect(html).toContain('<button type="button" class="secondary">Try again</button>');
+    expect(html).toContain('<button type="button" class="secondary neutral">Try again</button>');
   });
 
   it('goes once the timetable is in', () => {

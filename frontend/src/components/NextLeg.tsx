@@ -155,7 +155,7 @@ export function NextLeg(props: Props) {
             Added: {added.text}
           </p>
         )}
-        <div className="toggle" role="group" aria-label="Which end of the plan to extend">
+        <div className="toggle setting" role="group" aria-label="Which end of the plan to extend">
           <button type="button" aria-pressed={forward} onClick={() => props.onDirection('forward')}>
             After the end
           </button>
@@ -178,6 +178,7 @@ export function NextLeg(props: Props) {
             <button
               key={m.mode}
               type="button"
+              className={`mode-${m.mode}`}
               aria-pressed={mode === m.mode}
               onClick={() => props.onMode(m.mode)}
             >
@@ -236,6 +237,7 @@ function TransitPanel(p: Props) {
               <button
                 key={a}
                 type="button"
+                className={`mode-${a}`}
                 aria-pressed={p.access === a}
                 onClick={() => p.onAccess(a)}
               >
@@ -295,7 +297,7 @@ function TransitPanel(p: Props) {
           <p className="error grow" role="alert">
             Couldn't find {what}: {p.searchError}
           </p>
-          <button type="button" className="secondary" onClick={p.onRetrySearch}>
+          <button type="button" className="secondary neutral" onClick={p.onRetrySearch}>
             Try again
           </button>
         </div>
@@ -469,15 +471,19 @@ function PathPanel(p: Props) {
         </p>
       )}
       <div className="row align-center">
-        <button type="submit" disabled={p.busy || mode !== p.mode}>
+        <button
+          type="submit"
+          className={`mode-fill mode-${mode}`}
+          disabled={p.busy || mode !== p.mode}
+        >
           Add {mode} leg
         </button>
-        <button type="button" className="secondary" onClick={p.onCancelPending}>
+        <button type="button" className="secondary neutral" onClick={p.onCancelPending}>
           Cancel
         </button>
         <button
           type="button"
-          className="link"
+          className={`link mode-tint mode-${otherMode}`}
           disabled={p.busy}
           onClick={() => p.onMode(otherMode)}
         >
@@ -506,7 +512,7 @@ function WaitPanel(p: Props) {
           <button
             key={minutes}
             type="button"
-            className="secondary chip"
+            className="secondary chip mode-tint mode-wait"
             disabled={p.busy}
             onClick={() => p.onAddWait(minutes)}
           >
@@ -525,7 +531,11 @@ function WaitPanel(p: Props) {
             onChange={(e) => p.onWaitMinutes(Number(e.target.value))}
           />
         </label>
-        <button type="submit" disabled={p.busy || !(p.waitMinutes > 0)}>
+        <button
+          type="submit"
+          className="mode-fill mode-wait"
+          disabled={p.busy || !(p.waitMinutes > 0)}
+        >
           {forward ? 'Add wait at the end' : 'Add wait at the start'}
         </button>
       </div>

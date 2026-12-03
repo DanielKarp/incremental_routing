@@ -160,6 +160,10 @@ north to Milpitas and back south to the airport](docs/screenshots/trip-5-the-lon
 - The first visit downloads the timetable, about 9 MB. The panel says how far it's got, and
   the map and the start point work meanwhile. The browser keeps it until a new one is
   published, so later visits don't download it again.
+- Colours say what a button does. Each kind of leg has its own, the same on the mode buttons,
+  in the itinerary and on the map: transit blue, walking grey, cycling green and waiting
+  amber. Red buttons remove something, and grey outlined ones step back without changing the
+  plan (*Undo*, *Cancel*, *Close*).
 - After each leg the panel scrolls back to *Next leg*, which says what was added. Messages show
   where you're working: under the mode buttons in *Next leg*, or under the leg they're about.
 - A double-click (or double tap) on the map only zooms, so a click on empty map acts a moment

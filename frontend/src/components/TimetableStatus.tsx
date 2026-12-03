@@ -35,7 +35,7 @@ export function TimetableStatusView({
         <p className="error grow" role="alert">
           Couldn't load the timetable: {state.reason}
         </p>
-        <button type="button" className="secondary" onClick={onRetry}>
+        <button type="button" className="secondary neutral" onClick={onRetry}>
           Try again
         </button>
       </div>

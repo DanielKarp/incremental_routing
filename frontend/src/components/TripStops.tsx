@@ -97,7 +97,7 @@ export function TripStops(props: Props) {
         <div className="row align-center">
           <button
             type="button"
-            className="secondary trip-stops-back"
+            className="secondary neutral trip-stops-back"
             disabled={disabled}
             aria-label="Back to the lines"
             title="Back to the list (Esc)"

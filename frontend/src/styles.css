@@ -5,11 +5,21 @@
   --border: #e3e5ea;
   --input-border: #c4c8d0;
   --accent: #2563eb;
+  /* The accent as text or an outline on the page, where the dark theme needs it lighter. */
+  --accent-ink: #2563eb;
   --warning-bg: #fff6db;
   --warning-fg: #8a5a00;
   --hover: #f3f5f9;
   --error: #b42318;
+  /* Each kind of leg has a colour, as the map draws it: a fill (white text on it) and an ink
+     (text and lines on the page). Transit is the accent; walking is grey and cycling green, as
+     on the map; waiting is amber, as the hand on a crossing signal. */
+  --walk-fill: #4b5563;
+  --walk-ink: #4b5563;
+  --bike-fill: #15803d;
   --bike: #15803d;
+  --wait-fill: #b45309;
+  --wait-ink: #b45309;
   font-family:
     system-ui,
     -apple-system,
@@ -30,7 +40,10 @@
     --warning-fg: #f3c969;
     --hover: #1f232b;
     --error: #ff8a80;
+    --accent-ink: #60a5fa;
+    --walk-ink: #b4bac5;
     --bike: #16a34a;
+    --wait-ink: #f5b544;
   }
 }
 
@@ -206,8 +219,61 @@ footer {
 
 button.secondary {
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-ink);
   border: 1px solid var(--border);
+}
+
+/* What a button does, by its colour. Solid accent: the next step (Summary & export, Print).
+   Accent outline or link: a suggestion or a way round (Search within 1 km, Download CSV).
+   A leg's colour: choosing or adding that kind of leg. Red: removing. Grey outline: stepping
+   back without changing the plan (Undo, Cancel, Close, Lines). */
+.mode-transit {
+  --mode-fill: var(--accent);
+  --mode-ink: var(--accent-ink);
+}
+
+.mode-walk {
+  --mode-fill: var(--walk-fill);
+  --mode-ink: var(--walk-ink);
+}
+
+.mode-bike {
+  --mode-fill: var(--bike-fill);
+  --mode-ink: var(--bike);
+}
+
+.mode-wait {
+  --mode-fill: var(--wait-fill);
+  --mode-ink: var(--wait-ink);
+}
+
+/* Add walk leg, Add wait at the end. */
+button.mode-fill {
+  background: var(--mode-fill);
+}
+
+/* The wait chips, Bike instead, Switch to walk, Merge into one bike ride. */
+button.secondary.mode-tint {
+  color: var(--mode-ink);
+  border-color: color-mix(in srgb, var(--mode-ink) 45%, transparent);
+}
+
+button.link.mode-tint {
+  color: var(--mode-ink);
+}
+
+button.secondary.neutral {
+  color: var(--fg);
+  border-color: var(--input-border);
+}
+
+button.link.neutral {
+  color: var(--fg);
+}
+
+button.secondary.danger {
+  color: var(--error);
+  border-color: color-mix(in srgb, var(--error) 45%, transparent);
 }
 
 .row {
@@ -278,6 +344,21 @@ button.secondary {
 .leg-walk,
 .leg-bike {
   border-left-style: dashed;
+}
+
+.leg-walk,
+.leg-merge-walk {
+  border-left-color: var(--walk-ink);
+}
+
+.leg-bike,
+.leg-merge-bike {
+  border-left-color: var(--bike);
+}
+
+.leg-wait,
+.leg-merge-wait {
+  border-left-color: var(--wait-ink);
 }
 
 .leg-wait {
@@ -358,7 +439,7 @@ button.link {
   background: none;
   border: 0;
   padding: 0;
-  color: var(--accent);
+  color: var(--accent-ink);
   text-decoration: underline;
   font-size: 0.85rem;
   cursor: pointer;
@@ -385,8 +466,39 @@ button.link {
 }
 
 .toggle button[aria-pressed='true'] {
-  background: var(--accent);
+  /* A mode's own colour (Transit, Walk, Bike, Wait; Walking or Bike to the stop). */
+  background: var(--mode-fill, var(--accent));
   color: white;
+}
+
+/* The modes not chosen keep a stripe of their colour, so each colour can be learnt before it's
+   picked, and found again on the map and in the itinerary. */
+.toggle button[class*='mode-']:not([aria-pressed='true']) {
+  box-shadow: inset 0 -3px 0 var(--mode-fill);
+}
+
+/* A setting rather than a kind of leg (which end of the plan to extend): the chosen side is
+   raised from a grey track, and no colour is spent on it. */
+.toggle.setting {
+  gap: 2px;
+  padding: 2px;
+  background: var(--hover);
+}
+
+.toggle.setting button {
+  border-radius: 4px;
+  color: var(--muted);
+}
+
+.toggle.setting button + button {
+  border-left: 0;
+}
+
+.toggle.setting button[aria-pressed='true'] {
+  background: var(--bg);
+  color: var(--fg);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--input-border);
 }
 
 .next-leg {
@@ -483,6 +595,7 @@ button.trip-stops-back {
 
 .leg .remove {
   align-self: start;
+  color: var(--error);
 }
 
 /* Remove for a leg in the middle, which takes the legs beyond it too. It sits at the foot of the
@@ -740,7 +853,7 @@ button.trip-stops-back {
 
 .places summary {
   cursor: pointer;
-  color: var(--accent);
+  color: var(--accent-ink);
   font-size: 0.85rem;
 }
 
@@ -784,7 +897,7 @@ button.trip-stops-back {
 button.call-time-button {
   padding: 3px 10px;
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-ink);
   border: 1px solid var(--border);
   font-variant-numeric: tabular-nums;
   font-weight: 600;

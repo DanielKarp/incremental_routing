@@ -43,7 +43,7 @@ export function PlanSummary({ plan, issues, mapImage, onClose }: Props) {
       >
         <header className="summary-header">
           <h2 id="summary-title">Trip summary</h2>
-          <button ref={closeButton} type="button" className="secondary" onClick={onClose}>
+          <button ref={closeButton} type="button" className="secondary neutral" onClick={onClose}>
             Close
           </button>
         </header>

@@ -40,7 +40,7 @@ export function UndoBar({ history, onUndo, canClear, onClear, disabled }: Props)
       <button
         ref={undoButton}
         type="button"
-        className="secondary"
+        className="secondary neutral"
         disabled={disabled || !history.length}
         title={history.length ? `${text} (${SHORTCUT})` : undefined}
         aria-keyshortcuts="Control+Z Meta+Z"
@@ -61,7 +61,7 @@ export function UndoBar({ history, onUndo, canClear, onClear, disabled }: Props)
         {text}
       </button>
       {canClear && (
-        <button type="button" className="secondary" disabled={disabled} onClick={onClear}>
+        <button type="button" className="secondary danger" disabled={disabled} onClick={onClear}>
           Clear plan
         </button>
       )}

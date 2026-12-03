@@ -97,7 +97,7 @@ export function Itinerary(props: Props) {
                 {(leg.mode === 'walk' || leg.mode === 'bike') && (
                   <button
                     type="button"
-                    className="link"
+                    className={`link mode-tint mode-${leg.mode === 'walk' ? 'bike' : 'walk'}`}
                     disabled={props.disabled}
                     onClick={() => props.onSwitchMode(leg.id)}
                   >
@@ -220,7 +220,7 @@ function MergeButton(props: {
     <li className={`leg-merge leg-merge-${first.mode}`}>
       <button
         type="button"
-        className="link"
+        className={`link mode-tint mode-${first.mode}`}
         disabled={props.disabled}
         aria-label={`Merge ${legTitle(first)} and ${legTitle(second)} ${into}`}
         onClick={(e) => {
