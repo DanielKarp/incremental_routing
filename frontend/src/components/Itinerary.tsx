@@ -1,4 +1,4 @@
-import { Fragment, type KeyboardEvent, useId, useState } from 'react';
+import { Fragment, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { MODE_NAMES, legNotes, legTitle, placeName } from '../plan/files';
 import { hillProfile } from '../plan/hills';
 import {
@@ -15,6 +15,7 @@ import {
 } from '../plan/plan';
 import type { Direction, Leg, Place, Plan, PlanIssue } from '../plan/types';
 import { atLocalTime, formatClock, formatDuration, formatTimeOnDay } from '../time';
+import { bringIntoView } from '../scroll';
 import { timesHint } from '../timesHint';
 import { HillProfile } from './HillProfile';
 import { NameInPlace } from './NameField';
@@ -54,12 +55,29 @@ interface Props extends LegEdits {
   disabled?: boolean;
   /** Shown under its leg until the next action. */
   message?: LegMessage | null;
+  /** The legs just added under Next leg (`id` counts the adds), to bring into view. */
+  reveal?: { id: number; legIds: string[] } | null;
+  /** Whether its pane is on screen: legs added while it isn't come into view when it is. */
+  visible?: boolean;
 }
 
 export function Itinerary(props: Props) {
-  const { plan, issues } = props;
+  const { plan, issues, reveal, visible = true } = props;
   const start = planStart(plan);
   const end = planEnd(plan);
+  // Legs added under Next leg come into view in this pane, the one nearest the end you're
+  // extending (where the next will go). Once per add, and only when the pane can be seen.
+  const list = useRef<HTMLOListElement>(null);
+  const revealed = useRef<number | null>(null);
+  const forward = props.direction === 'forward';
+  useEffect(() => {
+    if (!reveal || !visible || revealed.current === reveal.id) return;
+    revealed.current = reveal.id;
+    const rows = reveal.legIds
+      .map((id) => list.current?.querySelector(`[data-leg="${CSS.escape(id)}"]`))
+      .filter((row): row is Element => !!row);
+    bringIntoView(forward ? rows.at(-1) ?? null : rows[0] ?? null);
+  }, [reveal, visible, forward]);
   // How many legs go with a leg you chose when you remove it: those beyond one in the middle.
   const beyond = (leg: Leg) => (leg.auto ? 0 : removedWith(plan, leg.id, props.direction).length);
   const removeButton = (leg: Leg) => (
@@ -74,10 +92,10 @@ export function Itinerary(props: Props) {
   return (
     <section>
       <h2>Itinerary</h2>
-      <ol className="itinerary">
+      <ol className="itinerary" ref={list}>
         {plan.legs.map((leg, i) => (
           <Fragment key={leg.id}>
-            <li className={`leg leg-${leg.mode}`}>
+            <li className={`leg leg-${leg.mode}`} data-leg={leg.id}>
               <span className="leg-times">
                 {formatTimeOnDay(leg.start.time, start.time)}
                 <br />

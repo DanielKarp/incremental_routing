@@ -134,10 +134,10 @@ export function NextLeg(props: Props) {
   const messages = useRef<HTMLDivElement>(null);
   // A refusal or notice shows above the list you were using, and comes into view.
   useEffect(() => bringIntoView(messages.current), [error, notice]);
-  // After an add, the controls for the next leg come into view: the panel scrolls no further
-  // than it takes, so a short itinerary stays in sight. The button you used is gone (a stop,
-  // Add walk leg), so keyboard focus comes here rather than to the top of the page. Only after
-  // an add: a rename since then changes the names in what was added, and nothing else.
+  // After an add, the controls for the next leg come into view: the pane scrolls no further
+  // than it takes. The button you used is gone (a stop, Add walk leg), so keyboard focus comes
+  // here rather than to the top of the page. Only after an add: a rename since then changes the
+  // names in what was added, and nothing else.
   const addedId = added?.id;
   useEffect(() => {
     if (addedId === undefined) return;

@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import {
   api,
@@ -92,6 +93,19 @@ import { type TransitSearch, useTransitList } from './transitList';
 import { type UndoLabel, type UndoStep, undoesTime } from './undo';
 
 const NO_LEGS: Leg[] = [];
+
+/** "1 leg", "10 legs". */
+const legCount = (n: number) => `${n} ${n === 1 ? 'leg' : 'legs'}`;
+
+// Wide enough for the trip and Next leg side by side; narrower, tabs show one at a time. As in
+// styles.css.
+const SIDE_BY_SIDE = '(min-width: 1100px)';
+const sideBySide = () => window.matchMedia(SIDE_BY_SIDE).matches;
+function onWidthChange(onChange: () => void) {
+  const query = window.matchMedia(SIDE_BY_SIDE);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
 const NO_PREVIEWS: LinePreview[] = [];
 // The undo history can be large, so it's saved this long after it last changed (or when you
 // leave the page) rather than at every change, as the plan is.
@@ -189,7 +203,7 @@ export function App() {
   const [requests, setRequests] = useState(0);
   const busy = requests > 0;
   // What's gone wrong, or is worth knowing: about the app or a file you opened (at the top of
-  // the panel), about what you're doing under Next leg (shown there), or about one leg.
+  // the sidebar), about what you're doing under Next leg (shown there), or about one leg.
   const [alert, setAlert] = useState<{ text: string; tone: 'error' | 'notice' } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -202,7 +216,11 @@ export function App() {
   const [mapImage, setMapImage] = useState<string | null | undefined>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const mapRef = useRef<MapHandle>(null);
+  // The Next leg pane, whose list comes back as you left it (listReturn.ts).
   const panel = useRef<HTMLElement>(null);
+  const split = useSyncExternalStore(onWidthChange, sideBySide);
+  // On a narrower screen, the pane its tab shows: Next leg unless you chose the trip.
+  const [tab, setTab] = useState<'trip' | 'next'>('next');
 
   // The timetable starts loading with the page (see api.ts); the departures wait for it.
   const timetable = useTimetableStatus();
@@ -921,144 +939,207 @@ export function App() {
     setAlert({ text: `Opened ${file.name}.`, tone: 'notice' });
   }
 
+  // Where and when the plan starts: a form under Next leg until the first leg is added, then
+  // the first line of the trip.
+  const startSection = (
+    <StartSection
+      anchor={anchorPlace}
+      timeInput={timeInput}
+      locked={!!committed}
+      anchorTime={committed?.anchor.time}
+      plannedFrom={!!committed && !startsAtAnchor(committed)}
+      moving={movingAnchor}
+      onName={(name) => setAnchorPlace((p) => (p ? withName(p, name) : p))}
+      onRename={(name) => committed && rename(committed.anchor.place, name)}
+      busy={busy}
+      onTime={(value) => {
+        setTimeInput(value);
+        clearMessages();
+        resetBuilder();
+      }}
+      onMove={() => setMovingAnchor(true)}
+      onCancelMove={() => setMovingAnchor(false)}
+    />
+  );
+  // Side by side, each pane is a labelled region; as tabs, a tab panel.
+  const paneRole = (name: 'trip' | 'next', label: string) =>
+    split
+      ? { 'aria-label': label }
+      : { role: 'tabpanel', 'aria-labelledby': `tab-${name}`, hidden: tab !== name };
+
   return (
     <>
       <div className="app">
-        <aside
-          className="panel"
-          ref={panel}
-          onKeyDown={(e) => e.key === 'Tab' && keepFocusInView(e.currentTarget)}
-        >
-          <header className="panel-header">
-            <h1>Incremental Routing</h1>
-            <button type="button" className="link" onClick={() => fileInput.current?.click()}>
-              Open plan…
-            </button>
-            <input
-              ref={fileInput}
-              type="file"
-              accept=".json,application/json"
-              hidden
-              onChange={openPlanFile}
-            />
-          </header>
+        <aside className="sidebar">
+          <div className="sidebar-head">
+            <header className="panel-header">
+              <h1>Incremental Routing</h1>
+              <button type="button" className="link" onClick={() => fileInput.current?.click()}>
+                Open plan…
+              </button>
+              <input
+                ref={fileInput}
+                type="file"
+                accept=".json,application/json"
+                hidden
+                onChange={openPlanFile}
+              />
+            </header>
+            {alert && (
+              <p
+                className={alert.tone === 'error' ? 'error' : 'warning'}
+                role={alert.tone === 'error' ? 'alert' : 'status'}
+              >
+                {alert.text}
+              </p>
+            )}
+          </div>
 
-          <TimetableStatus />
-          {uncovered.length > 0 && (
-            <p className="warning">
-              Schedule data doesn't cover {day} for: {uncovered.join(', ')}. The timetable is
-              updated from 511.org every week.
-            </p>
+          {!split && (
+            <div className="pane-tabs" role="tablist" aria-label="Trip or next leg">
+              <button
+                type="button"
+                role="tab"
+                id="tab-trip"
+                aria-selected={tab === 'trip'}
+                aria-controls="pane-trip"
+                onClick={() => setTab('trip')}
+              >
+                {committed ? `Trip (${legCount(committed.legs.length)})` : 'Trip'}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-next"
+                aria-selected={tab === 'next'}
+                aria-controls="pane-next"
+                onClick={() => setTab('next')}
+              >
+                Next leg
+              </button>
+            </div>
           )}
-          {alert && (
-            <p
-              className={alert.tone === 'error' ? 'error' : 'warning'}
-              role={alert.tone === 'error' ? 'alert' : 'status'}
+
+          <div className="panes">
+            <section
+              className="panel"
+              id="pane-trip"
+              {...paneRole('trip', 'Trip')}
+              onKeyDown={(e) => e.key === 'Tab' && keepFocusInView(e.currentTarget)}
             >
-              {alert.text}
-            </p>
-          )}
+              {committed ? (
+                <>
+                  {startSection}
+                  <Itinerary
+                    plan={committed}
+                    issues={issues}
+                    direction={direction}
+                    onSetDuration={(legId, s) =>
+                      applyEdit(setLegDuration(committed, legId, s), 'time change', legId)
+                    }
+                    onSetStart={(legId, time) =>
+                      applyEdit(setLegStart(committed, legId, time), 'time change', legId)
+                    }
+                    onSetEnd={(legId, time) =>
+                      applyEdit(setLegEnd(committed, legId, time), 'time change', legId)
+                    }
+                    onSwitchMode={switchMode}
+                    onMerge={(legId, nextId) =>
+                      applyEdit(mergeWithNext(committed, legId, nextId), 'merge', legId)
+                    }
+                    onRename={rename}
+                    onRemove={(legId) => {
+                      clearMessages();
+                      commit(removeFrom(committed, legId, direction), 'remove');
+                    }}
+                    onSummary={openSummary}
+                    message={legMessage}
+                    reveal={added && { id: added.id, legIds: added.legIds }}
+                    visible={split || tab === 'trip'}
+                    disabled={busy}
+                  />
+                </>
+              ) : (
+                <section>
+                  <h2>Itinerary</h2>
+                  <p className="hint">The legs you add appear here, in order, with their times.</p>
+                </section>
+              )}
+              <footer className="muted">
+                Transit data: 511.org · Routing: {health?.routing_provider ?? '…'} · Map ©
+                OpenStreetMap contributors, OpenFreeMap
+              </footer>
+            </section>
 
-          <StartSection
-            anchor={anchorPlace}
-            timeInput={timeInput}
-            locked={!!committed}
-            anchorTime={committed?.anchor.time}
-            plannedFrom={!!committed && !startsAtAnchor(committed)}
-            moving={movingAnchor}
-            onName={(name) => setAnchorPlace((p) => (p ? withName(p, name) : p))}
-            onRename={(name) => committed && rename(committed.anchor.place, name)}
-            busy={busy}
-            onTime={(value) => {
-              setTimeInput(value);
-              clearMessages();
-              resetBuilder();
-            }}
-            onMove={() => setMovingAnchor(true)}
-            onCancelMove={() => setMovingAnchor(false)}
-          />
-
-          {committed && (
-            <Itinerary
-              plan={committed}
-              issues={issues}
-              direction={direction}
-              onSetDuration={(legId, s) =>
-                applyEdit(setLegDuration(committed, legId, s), 'time change', legId)
-              }
-              onSetStart={(legId, time) =>
-                applyEdit(setLegStart(committed, legId, time), 'time change', legId)
-              }
-              onSetEnd={(legId, time) =>
-                applyEdit(setLegEnd(committed, legId, time), 'time change', legId)
-              }
-              onSwitchMode={switchMode}
-              onMerge={(legId, nextId) =>
-                applyEdit(mergeWithNext(committed, legId, nextId), 'merge', legId)
-              }
-              onRename={rename}
-              onRemove={(legId) => {
-                clearMessages();
-                commit(removeFrom(committed, legId, direction), 'remove');
-              }}
-              onSummary={openSummary}
-              message={legMessage}
-              disabled={busy}
-            />
-          )}
-
-          {plan && frontier && scope && (
-            <NextLeg
-              direction={direction}
-              mode={mode}
-              frontier={frontier}
-              busy={busy}
-              onDirection={(d) => {
-                if (d === direction) return; // The end you're at already.
-                setDirection(d);
-                clearMessages();
-                resetBuilder();
-              }}
-              onMode={chooseMode}
-              added={added}
-              error={error}
-              notice={notice}
-              laterNotice={pickedRoute?.fallback ?? null}
-              radiusM={radiusM}
-              onRadius={setRadiusM}
-              access={access}
-              onAccess={setAccess}
-              lines={calls && lines}
-              shownLines={shownLines}
-              scope={scope}
-              cut={transit.cut}
-              lineFilter={lineFilter}
-              onLineFilter={setLineFilter}
-              onLongWindow={setLongWindow}
-              searching={transit.searching}
-              searchError={transit.error}
-              onRetrySearch={transit.retry}
-              noteFor={(call) => transferNote(call, ride, direction)}
-              selection={selection}
-              missed={missed}
-              onChooseCall={chooseCall}
-              onChooseLine={chooseLine}
-              onHoverLine={setListHover}
-              onDwellLine={setListDwell}
-              highlightLines={mapHover}
-              onChooseStop={chooseStop}
-              onBackToCalls={backToList}
-              pending={pending}
-              onPendingName={(name) =>
-                setPending((p) => (p ? { ...p, place: withName(p.place, name) } : p))
-              }
-              onAddPending={addPending}
-              onCancelPending={cancelPending}
-              waitMinutes={waitMinutes}
-              onWaitMinutes={setWaitMinutes}
-              onAddWait={addWait}
-            />
-          )}
+            <section
+              className="panel"
+              id="pane-next"
+              ref={panel}
+              {...paneRole('next', 'Next leg')}
+              onKeyDown={(e) => e.key === 'Tab' && keepFocusInView(e.currentTarget)}
+            >
+              <TimetableStatus />
+              {uncovered.length > 0 && (
+                <p className="warning">
+                  Schedule data doesn't cover {day} for: {uncovered.join(', ')}. The timetable
+                  is updated from 511.org every week.
+                </p>
+              )}
+              {!committed && startSection}
+              {plan && frontier && scope && (
+                <NextLeg
+                  direction={direction}
+                  mode={mode}
+                  frontier={frontier}
+                  busy={busy}
+                  onDirection={(d) => {
+                    if (d === direction) return; // The end you're at already.
+                    setDirection(d);
+                    clearMessages();
+                    resetBuilder();
+                  }}
+                  onMode={chooseMode}
+                  added={added}
+                  error={error}
+                  notice={notice}
+                  laterNotice={pickedRoute?.fallback ?? null}
+                  radiusM={radiusM}
+                  onRadius={setRadiusM}
+                  access={access}
+                  onAccess={setAccess}
+                  lines={calls && lines}
+                  shownLines={shownLines}
+                  scope={scope}
+                  cut={transit.cut}
+                  lineFilter={lineFilter}
+                  onLineFilter={setLineFilter}
+                  onLongWindow={setLongWindow}
+                  searching={transit.searching}
+                  searchError={transit.error}
+                  onRetrySearch={transit.retry}
+                  noteFor={(call) => transferNote(call, ride, direction)}
+                  selection={selection}
+                  missed={missed}
+                  onChooseCall={chooseCall}
+                  onChooseLine={chooseLine}
+                  onHoverLine={setListHover}
+                  onDwellLine={setListDwell}
+                  highlightLines={mapHover}
+                  onChooseStop={chooseStop}
+                  onBackToCalls={backToList}
+                  pending={pending}
+                  onPendingName={(name) =>
+                    setPending((p) => (p ? { ...p, place: withName(p.place, name) } : p))
+                  }
+                  onAddPending={addPending}
+                  onCancelPending={cancelPending}
+                  waitMinutes={waitMinutes}
+                  onWaitMinutes={setWaitMinutes}
+                  onAddWait={addWait}
+                />
+              )}
+            </section>
+          </div>
 
           {(committed || history.length > 0) && (
             <UndoBar
@@ -1069,11 +1150,6 @@ export function App() {
               disabled={busy}
             />
           )}
-
-          <footer className="muted">
-            Transit data: 511.org · Routing: {health?.routing_provider ?? '…'} · Map ©
-            OpenStreetMap contributors, OpenFreeMap
-          </footer>
         </aside>
         <MapView
           ref={mapRef}

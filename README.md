@@ -143,7 +143,7 @@ north to Milpitas and back south to the airport](docs/screenshots/trip-5-the-lon
    - **Remove** takes off the first or last leg, or a wait you added. A leg in the middle goes
      with the legs after it: point at its row for *Remove this and the 3 after* (backwards,
      *before*).
-   - **Undo**, pinned to the bottom of the panel, says what it will undo ("Undo remove") and
+   - **Undo**, pinned to the bottom under both panes, says what it will undo ("Undo remove") and
      steps back through every change. Ctrl+Z (Cmd+Z on a Mac) does the same, and the steps
      survive a reload.
 4. **Finish** with *Summary & export*. It shows a map of the whole trip and the itinerary.
@@ -157,22 +157,26 @@ north to Milpitas and back south to the airport](docs/screenshots/trip-5-the-lon
 
 **Good to know.**
 
-- The first visit downloads the timetable, about 9 MB. The panel says how far it's got, and
+- The first visit downloads the timetable, about 9 MB. *Next leg* says how far it's got, and
   the map and the start point work meanwhile. The browser keeps it until a new one is
   published, so later visits don't download it again.
 - Colours say what a button does. Each kind of leg has its own, the same on the mode buttons,
   in the itinerary and on the map: transit blue, walking grey, cycling green and waiting
   amber. Red buttons remove something, and grey outlined ones step back without changing the
   plan (*Undo*, *Cancel*, *Close*).
-- After each leg the panel scrolls back to *Next leg*, which says what was added. Messages show
-  where you're working: under the mode buttons in *Next leg*, or under the leg they're about.
+- The trip and *Next leg* each have a pane of their own, side by side on a wide screen, and
+  each scrolls by itself, so however long the trip grows, the controls for the next leg stay in
+  view. On a narrower screen or a phone, two tabs switch between them: *Trip (10 legs)* and
+  *Next leg*. A leg you add comes into view in the trip's pane, and *Next leg* says what was
+  added. Messages show where you're working: under the mode buttons in *Next leg*, or under
+  the leg they're about.
 - A double-click (or double tap) on the map only zooms, so a click on empty map acts a moment
   later. On a touch screen, a long press opens the map's menu.
 - Escape steps back out of what you're doing: it closes a menu on the map or the summary,
   cancels a move or a walk or bike leg you haven't added, or leaves the list of stops. A field
   you're typing in keeps it.
-- On a phone, the map stays at the top of the screen and only the panel below it scrolls, so
-  what you pick in the list shows on the map. Held sideways, the panel sits beside the map.
+- On a phone, the map stays at the top of the screen and only the pane below it scrolls, so
+  what you pick in the list shows on the map. Held sideways, the panes sit beside the map.
 
   <img src="docs/screenshots/phone-itinerary.jpg" width="260" alt="On a phone: the whole trip
   on the map at the top, the itinerary below"> <img src="docs/screenshots/phone-list.jpg"

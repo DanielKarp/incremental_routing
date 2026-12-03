@@ -1,9 +1,8 @@
-// Bringing what just changed in the panel into view, and keeping keyboard focus in view, clear of
-// the parts of the panel that stay put while it scrolls (position: sticky in styles.css): the
-// stop chooser's header at the top, and the bar with Undo at the foot.
+// Bringing what just changed in a pane into view, and keeping keyboard focus in view, clear of
+// the part of the pane that stays put while it scrolls (position: sticky in styles.css): the
+// stop chooser's header at the top.
 
 const HEADER = '.trip-stops-header';
-const FOOT = '.undo-bar';
 // How far what comes into view keeps from the edges of what you can see, in pixels.
 const GAP = 12;
 
@@ -30,7 +29,7 @@ export function scrollToShow(
 }
 
 /**
- * Scrolls the panel only as far as it takes to show `el` (see scrollToShow): smoothly, unless
+ * Scrolls `el`'s pane only as far as it takes to show it (see scrollToShow): smoothly, unless
  * you've asked your system for less motion or `behavior` says otherwise. Nothing moves if it's
  * in view already, so a smooth scroll on its way isn't stopped.
  */
@@ -44,9 +43,9 @@ export function bringIntoView(el: Element | null, behavior: ScrollBehavior = smo
 }
 
 /**
- * Tab scrolls the panel only as far as its edges, which can leave the control it moves to under
- * the header or the bar. Call this as Tab is pressed in `panel`: once the focus has moved, the
- * control comes clear of them.
+ * Tab scrolls a pane only as far as its edges, which can leave the control it moves to under
+ * the stop chooser's header. Call this as Tab is pressed in the pane `panel`: once the focus has
+ * moved, the control comes clear of it.
  */
 export function keepFocusInView(panel: Element) {
   requestAnimationFrame(() => {
@@ -60,7 +59,7 @@ export function startsHigh(top: number, viewTop: number, viewBottom: number): bo
   return top >= viewTop && top <= (viewTop + viewBottom) / 2;
 }
 
-/** The nearest box around `el` that scrolls: the panel. */
+/** The nearest box around `el` that scrolls: its pane. */
 function scroller(el: Element): Element {
   for (let box = el.parentElement; box; box = box.parentElement) {
     if (/auto|scroll/.test(getComputedStyle(box).overflowY)) return box;
@@ -69,9 +68,9 @@ function scroller(el: Element): Element {
 }
 
 /**
- * Where `el` can be seen in the panel `box`, top to bottom on screen: above the bar with Undo,
- * and below the stop chooser's header if `el` comes after it, as the stops do (the header stays
- * at the top while they scroll under it). Unless `el` is in them.
+ * Where `el` can be seen in the pane `box`, top to bottom on screen: below the stop chooser's
+ * header if `el` comes after it, as the stops do (the header stays at the top while they scroll
+ * under it), unless `el` is in it.
  */
 function roomFor(box: Element, el: Element): { top: number; bottom: number } {
   const top = box.getBoundingClientRect().top + box.clientTop;
@@ -79,14 +78,12 @@ function roomFor(box: Element, el: Element): { top: number; bottom: number } {
   const header = box.querySelector(HEADER);
   const after = header && header.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING;
   if (header && after && !header.contains(el)) room.top += header.getBoundingClientRect().height;
-  const foot = box.querySelector(FOOT);
-  if (foot && !foot.contains(el)) room.bottom -= foot.getBoundingClientRect().height;
   return room;
 }
 
 /**
- * For something taller than the panel whose beginning matters, such as the stop chooser: unless
- * it starts in the upper half of the panel, the panel scrolls so that it starts at the top.
+ * For something taller than its pane whose beginning matters, such as the stop chooser: unless
+ * it starts in the upper half of the pane, the pane scrolls so that it starts at the top.
  */
 export function bringTopIntoView(el: Element | null) {
   if (!el) return;

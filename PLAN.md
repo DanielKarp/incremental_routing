@@ -1117,6 +1117,14 @@ record of it.
     link a suggestion. Red removes (*Remove*, *Clear plan*), and a grey outline steps back
     without changing the plan (*Undo*, *Cancel*, *Close*, *← Lines*, *Try again*). Which end
     of the plan to extend is a setting, not a kind of leg, so it's a plain switch.
+26. **The trip and Next leg have a pane each.** In one scrolling panel, a long trip pushed the
+    controls for the next leg out of sight. Now each pane scrolls by itself: from 1,100 px wide
+    they sit side by side (each 340–380 px, so a leg's times fit and the map keeps 420 px);
+    narrower, and on phones, tabs under the title show one at a time, *Next leg* first. The
+    title, *Open plan…* and messages about the app sit above both, and *Undo* and *Clear plan*
+    below both. The plan's start is a form under Next leg until the first leg, then the
+    trip's first line. A leg added comes into view in the trip's pane (when the pane is next
+    seen, behind a tab), and Next leg comes back to its top.
 
 **Risks:**
 

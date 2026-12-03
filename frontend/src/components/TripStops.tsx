@@ -38,7 +38,7 @@ const isShort = () => window.matchMedia(SHORT).matches;
 /**
  * After picking a trip: choose where to get off among its later stops (forwards), or where
  * to get on among its earlier stops (backwards). Its header, with the way back to the list,
- * the trip and where you board it, stays at the top of the panel while you scroll the stops.
+ * the trip and where you board it, stays at the top of its pane while you scroll the stops.
  */
 export function TripStops(props: Props) {
   const { trip, call, direction, onChoose, onBack, missed, disabled } = props;
