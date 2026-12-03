@@ -333,12 +333,15 @@ button.secondary.danger {
   display: grid;
   grid-template-columns: 4.5em 1fr;
   gap: 8px;
-  padding: 8px 0 8px 8px;
+  padding: 8px 8px 8px 8px;
   border-left: 4px solid var(--border);
 }
 
+/* Each leg is edged in its kind's colour, and lightly tinted with it, as are the buttons that
+   choose or add it (and the map's lines). */
 .leg-transit {
   border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-ink) 7%, transparent);
 }
 
 .leg-walk,
@@ -349,16 +352,19 @@ button.secondary.danger {
 .leg-walk,
 .leg-merge-walk {
   border-left-color: var(--walk-ink);
+  background: color-mix(in srgb, var(--walk-ink) 7%, transparent);
 }
 
 .leg-bike,
 .leg-merge-bike {
   border-left-color: var(--bike);
+  background: color-mix(in srgb, var(--bike) 8%, transparent);
 }
 
 .leg-wait,
 .leg-merge-wait {
   border-left-color: var(--wait-ink);
+  background: color-mix(in srgb, var(--wait-ink) 8%, transparent);
 }
 
 .leg-wait {
@@ -751,6 +757,9 @@ button.trip-stops-back {
 
 .times-editor input:disabled {
   border-color: var(--border);
+  /* The browser's own grey is see-through, and unreadable on the dark theme or a tinted leg. */
+  background: transparent;
+  color: var(--muted);
 }
 
 .times-editor input[type='number'] {
@@ -830,7 +839,7 @@ button.trip-stops-back {
    carries on through it, so the itinerary still reads as one timeline. */
 .leg-merge {
   /* Lines up with the leg text: the time column (4.5em) plus the leg's padding and gap. */
-  padding: 2px 0 2px calc(4.5em + 16px);
+  padding: 2px 8px 2px calc(4.5em + 16px);
   border-left: 4px solid var(--border);
 }
 

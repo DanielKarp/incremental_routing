@@ -1112,8 +1112,8 @@ record of it.
     transit blue (the accent), walking grey, cycling green, and waiting amber, after the hand
     on a crossing signal. Choosing or adding a kind of leg uses its colour: the mode and
     access buttons (the ones not chosen keep a stripe of it), *Add walk leg*, the wait
-    buttons, *Bike instead* and *Switch to walk*. The itinerary's legs are edged in the same
-    colours. Solid blue is the next step (*Summary & export*, *Print*), and a blue outline or
+    buttons, *Bike instead* and *Switch to walk*. The itinerary's legs are edged and lightly
+    tinted in the same colours. Solid blue is the next step (*Summary & export*, *Print*), and a blue outline or
     link a suggestion. Red removes (*Remove*, *Clear plan*), and a grey outline steps back
     without changing the plan (*Undo*, *Cancel*, *Close*, *← Lines*, *Try again*). Which end
     of the plan to extend is a setting, not a kind of leg, so it's a plain switch.
