@@ -72,8 +72,9 @@ north to Milpitas and back south to the airport](docs/screenshots/trip-5-the-lon
    you need to be, or anywhere in between. Give it a name such as "Home". Until you add the
    first leg you can drag its pin, or click the map and choose *Move the start here*; *Undo*
    puts it back.
-2. **Add legs** under *Next leg*. Choose *After the end* to plan forwards or *Before the
-   start* to plan backwards, then a mode:
+2. **Add legs** under *Next leg*. Choose *Depart from* to plan forwards, from where and when
+   the trip ends so far, or *Arrive at* to plan backwards, to where and when it starts. The
+   place and time show under the switch. Then choose a mode:
    - **Transit:** the lines nearby are listed straight away. Each gets a row with up to three
      departures in the next hour (or, backwards, arrivals in the hour before). The list
      updates itself when you change how you'll reach the stop (*Get to the stop by Walking*

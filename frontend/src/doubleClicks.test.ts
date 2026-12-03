@@ -3,7 +3,7 @@ import { DoubleClicks } from './doubleClicks';
 
 // Stand-ins for the elements clicked.
 const remove = { name: 'Remove this and the 3 after' } as unknown as EventTarget;
-const backward = { name: 'Before the start' } as unknown as EventTarget;
+const backward = { name: 'Arrive at' } as unknown as EventTarget;
 
 describe('the second click of a double-click', () => {
   it('is dropped when it lands on what took the place of the first click', () => {

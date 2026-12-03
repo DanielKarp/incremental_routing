@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useRef } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import type { LatLon, PathMode, RouteResult, TransitCall, TripDetail } from '../api';
 import type { CallGroup } from '../callGroups';
 import { isFiltering } from '../lineFilter';
@@ -138,6 +138,15 @@ export function NextLeg(props: Props) {
   // than it takes. The button you used is gone (a stop, Add walk leg), so keyboard focus comes
   // here rather than to the top of the page. Only after an add: a rename since then changes the
   // names in what was added, and nothing else.
+  // Where the switch was last flipped to, for the wipe that brings in that end's place and time:
+  // rightwards to Depart from, leftwards to Arrive at. Only for a flip of the switch, not when
+  // Next leg first shows or the direction changes otherwise (Undo, Clear plan).
+  const [flippedTo, setFlippedTo] = useState<Direction | null>(null);
+  const flip = (to: Direction) => {
+    if (to !== direction) setFlippedTo(to);
+    props.onDirection(to);
+  };
+  const wipe = flippedTo === direction ? (forward ? ' wipe-right' : ' wipe-left') : '';
   const addedId = added?.id;
   useEffect(() => {
     if (addedId === undefined) return;
@@ -155,24 +164,22 @@ export function NextLeg(props: Props) {
             Added: {added.text}
           </p>
         )}
-        <div className="toggle setting" role="group" aria-label="Which end of the plan to extend">
-          <button type="button" aria-pressed={forward} onClick={() => props.onDirection('forward')}>
-            After the end
+        {/* In the order of the trip: legs before its start, then legs after its end. */}
+        <div className="toggle setting" role="group" aria-label="Plan the next leg to">
+          <button type="button" aria-pressed={!forward} onClick={() => flip('backward')}>
+            Arrive at
           </button>
-          <button
-            type="button"
-            aria-pressed={!forward}
-            onClick={() => props.onDirection('backward')}
-          >
-            Before the start
+          <button type="button" aria-pressed={forward} onClick={() => flip('forward')}>
+            Depart from
           </button>
         </div>
-        <p className="muted">
-          {forward
-            ? `Continuing from ${where} at ${formatTime(frontier.time)}.`
-            : `Arriving at ${where} by ${formatTime(frontier.time)}.`}
-          {clickMenu && ` Click the map to walk or bike ${forward ? 'there' : 'from there'}.`}
+        {/* A new element for each way, so the wipe plays when the switch is flipped. */}
+        <p key={direction} className={`frontier${wipe}`} aria-live="polite">
+          <strong>{where}</strong> {forward ? 'at' : 'by'} {formatTime(frontier.time)}
         </p>
+        {clickMenu && (
+          <p className="muted">Click the map to walk or bike {forward ? 'there' : 'from there'}.</p>
+        )}
         <div className="toggle" role="group" aria-label="Mode">
           {MODES.map((m) => (
             <button

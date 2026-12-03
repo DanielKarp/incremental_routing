@@ -1,7 +1,7 @@
 // The second click of a double-click, anywhere on the page. Many clicks change what's under the
 // pointer: Remove takes rows away, a wait chip adds a leg and closes the Wait panel, a departure
 // opens its stops, Summary & export opens the summary. The second click would then land on
-// whatever took the place of what you clicked (Before the start, the Wait button, a stop), and
+// whatever took the place of what you clicked (Arrive at, the Wait button, a stop), and
 // do that too. So it only goes where the first click went.
 
 /**

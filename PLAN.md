@@ -1125,6 +1125,12 @@ record of it.
     below both. The plan's start is a form under Next leg until the first leg, then the
     trip's first line. A leg added comes into view in the trip's pane (when the pane is next
     seen, behind a tab), and Next leg comes back to its top.
+27. **Arrive at / Depart from.** The switch for which end of the trip the next leg goes on
+    reads as what that leg does: it arrives at the trip's start, or departs from its end, in
+    the trip's order (Arrive at first). Under it, the place and time: "Marina Green at
+    10:23 AM", or "East San Jose by 7:10 AM". Flipping the switch wipes the other end's place
+    and time in, the way the switch moved; not when Next leg first shows, when the direction
+    changes otherwise (Undo, Clear plan), or for anyone who asks for less motion.
 
 **Risks:**
 

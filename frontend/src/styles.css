@@ -571,6 +571,48 @@ button.link {
   box-shadow: 0 0 0 1px var(--input-border);
 }
 
+/* Under Arrive at / Depart from: the place and time the next leg arrives at or leaves from. A
+   flip of the switch wipes the other end's in, the way the switch moved. */
+.frontier {
+  font-size: 1.05rem;
+  /* As wide as its words, so the wipe sweeps across them, not across empty space. */
+  width: fit-content;
+  max-width: 100%;
+}
+
+.frontier.wipe-right {
+  animation: wipe-right 320ms ease-out;
+}
+
+.frontier.wipe-left {
+  animation: wipe-left 320ms ease-out;
+}
+
+@keyframes wipe-right {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes wipe-left {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frontier.wipe-right,
+  .frontier.wipe-left {
+    animation: none;
+  }
+}
+
 .next-leg {
   border-top: 1px solid var(--border);
   padding-top: 12px;
