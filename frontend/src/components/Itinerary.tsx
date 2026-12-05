@@ -4,17 +4,17 @@ import { hillProfile } from '../plan/hills';
 import {
   canMergeWithNext,
   legBounds,
-  legDurationS,
   maxDurationS,
   planEnd,
   planPlaces,
   planStart,
   removedWith,
   samePlace,
+  shownDurationS,
   tidyName,
 } from '../plan/plan';
 import type { Direction, Leg, Place, Plan, PlanIssue } from '../plan/types';
-import { atLocalTime, formatClock, formatDuration, formatTimeOnDay } from '../time';
+import { atLocalTime, clockDurationS, formatClock, formatDuration, formatTimeOnDay } from '../time';
 import { bringIntoView } from '../scroll';
 import { timesHint } from '../timesHint';
 import { HillProfile } from './HillProfile';
@@ -166,7 +166,7 @@ export function Itinerary(props: Props) {
         ))}
       </ol>
       <p className="muted">
-        Total {formatDuration((Date.parse(end.time) - Date.parse(start.time)) / 1000)}, from{' '}
+        Total {formatDuration(clockDurationS(start.time, end.time))}, from{' '}
         {formatTimeOnDay(start.time, start.time)} to {formatTimeOnDay(end.time, start.time)}
       </p>
       <details className="places">
@@ -282,7 +282,7 @@ function LegSummary(props: {
       onRename={(name) => props.onRename(place, name)}
     />
   );
-  const duration = formatDuration(legDurationS(leg));
+  const duration = formatDuration(shownDurationS(leg));
   if (leg.transit) {
     const t = leg.transit;
     return (
@@ -334,7 +334,7 @@ interface EditorProps {
 function LegTimesEditor({ plan, leg, edits, disabled }: EditorProps) {
   const bounds = legBounds(plan, leg.id);
   const maxS = maxDurationS(plan, leg.id);
-  const minutes = Math.round(legDurationS(leg) / 60);
+  const minutes = shownDurationS(leg) / 60;
   const [start, setStart] = useState(formatClock(leg.start.time));
   const [end, setEnd] = useState(formatClock(leg.end.time));
   const [duration, setDuration] = useState(String(minutes));

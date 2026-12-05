@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   atLocalTime,
+  clockDurationS,
   formatClock,
   formatDayAndTime,
   formatTime,
@@ -68,5 +69,23 @@ describe('a time still being typed', () => {
   it('needs the whole date and time', () => {
     expect(isPlausibleInput('', now)).toBe(false);
     expect(isPlausibleInput('2026-10-20', now)).toBe(false);
+  });
+});
+
+describe('a duration as the clock shows it', () => {
+  it('counts the minutes between the times shown, seconds dropped as formatTime drops them', () => {
+    // A wait from 7:16 to a train at 7:18:45 shows as 7:16 to 7:18: 2 min, not 2 min 45 s.
+    expect(clockDurationS('2026-12-01T15:16:00.000Z', '2026-12-01T07:18:45-08:00')).toBe(120);
+    expect(formatTime('2026-12-01T07:18:45-08:00')).toBe('7:18 AM');
+    // The train, from 7:18:45 to 8:14: 56 min as shown (55 min 15 s exactly).
+    expect(clockDurationS('2026-12-01T07:18:45-08:00', '2026-12-01T08:14:00-08:00')).toBe(56 * 60);
+  });
+
+  it('adds up, however a stretch of time is cut', () => {
+    const cuts = ['07:10:00', '07:16:00', '07:18:45', '08:14:30', '08:16:59', '08:36:00'].map(
+      (hms) => `2026-12-01T${hms}-08:00`,
+    );
+    const parts = cuts.slice(1).reduce((sum, end, i) => sum + clockDurationS(cuts[i], end), 0);
+    expect(parts).toBe(clockDurationS(cuts[0], cuts.at(-1) as string));
   });
 });

@@ -39,6 +39,17 @@ export function formatTime(iso: string): string {
   return timeFormat.format(new Date(iso));
 }
 
+/**
+ * The time from one instant to another as their clock times show it: to the minute, with the
+ * seconds dropped as formatTime drops them. A wait from 7:16:00 to a train at 7:18:45 shows as
+ * 7:16 to 7:18, so it's 2 min, not the 2 min 45 s that rounds to 3. However the legs of a trip
+ * are cut, these add up to the trip's own, as shown.
+ */
+export function clockDurationS(startIso: string, endIso: string): number {
+  const minute = (iso: string) => Math.floor(Date.parse(iso) / 60_000);
+  return (minute(endIso) - minute(startIso)) * 60;
+}
+
 /** "Monday, October 12, 2026". */
 export function formatDate(iso: string): string {
   return dateFormat.format(new Date(iso));

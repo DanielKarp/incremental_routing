@@ -1,6 +1,6 @@
 // Pure plan operations. The UI calls these; nothing here touches the network or React.
 
-import { formatDuration, formatTime } from '../time';
+import { clockDurationS, formatDuration, formatTime } from '../time';
 import type { Direction, FixedEnd, Leg, PathInfo, Place, Plan, PlanIssue, Waypoint } from './types';
 
 /** Consecutive legs whose endpoints are closer than this are treated as the same place. */
@@ -16,7 +16,15 @@ export function legDurationS(leg: Leg): number {
   return (toMs(leg.end.time) - toMs(leg.start.time)) / 1000;
 }
 
-/** The time spent in one kind of leg over a whole plan, and for walks and bike rides the distance. */
+/** A leg's duration as its times show it, to the minute (see clockDurationS): for display. */
+export function shownDurationS(leg: Leg): number {
+  return clockDurationS(leg.start.time, leg.end.time);
+}
+
+/**
+ * The time spent in one kind of leg over a whole plan, as the legs' times show it (so the
+ * totals add up to the trip's), and for walks and bike rides the distance.
+ */
 export interface ModeTotal {
   mode: Leg['mode'];
   seconds: number;
@@ -32,7 +40,7 @@ export function modeTotals(plan: Plan): ModeTotal[] {
   return TOTALS_ORDER.flatMap((mode) => {
     const legs = plan.legs.filter((l) => l.mode === mode);
     if (!legs.length) return [];
-    const seconds = legs.reduce((sum, l) => sum + legDurationS(l), 0);
+    const seconds = legs.reduce((sum, l) => sum + shownDurationS(l), 0);
     const routed = legs.filter((l) => l.path);
     const distanceM =
       (mode === 'walk' || mode === 'bike') && routed.length

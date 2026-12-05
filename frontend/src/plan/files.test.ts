@@ -156,6 +156,14 @@ describe('CSV export', () => {
     expect(lines[3]).toMatch(/^3,Transit,.*,Caltrain,Express,San Francisco,1 stop,/);
   });
 
+  it('gives each duration to the minute, as its depart and arrive times show', () => {
+    // A train at 7:43:45 local time: the wait before it is 7:35 to 7:43, 8 min.
+    const late = { ...train, start: { ...train.start, time: '2026-10-12T14:43:45.000Z' } };
+    const rows = planToCsv(appendLegs({ anchor: walk.start, legs: [] }, [walk, late])).split('\r\n');
+    expect(rows[2]).toMatch(/^2,Wait,.*,2026-10-12 07:35,.*,2026-10-12 07:43,8\.0,/);
+    expect(rows[3]).toMatch(/^3,Transit,.*,2026-10-12 07:43,.*,2026-10-12 08:04,21\.0,/);
+  });
+
   it('defuses names that a spreadsheet would run as formulas', () => {
     const evil = appendLegs({ anchor: walk.start, legs: [] }, [
       { ...walk, end: { ...walk.end, place: { ...PA, name: '=HYPERLINK("x")' } } },

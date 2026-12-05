@@ -268,3 +268,13 @@ describe('modeTotals', () => {
     expect(modeTotals(emptyPlan)).toEqual([]);
   });
 });
+
+describe('modeTotals, with times to the second', () => {
+  it('counts each leg as its times show it, so the totals add up to the trip', () => {
+    // A train at 8:00:45 (a feed can give seconds): the wait before it shows as 7:50 to 8:00.
+    const late = { ...train, start: { ...train.start, time: '2026-10-12T08:00:45.000Z' } };
+    const plan = appendLegs(emptyPlan, [bike, late, walk]);
+    const byMode = Object.fromEntries(modeTotals(plan).map((m) => [m.mode, m.seconds / 60]));
+    expect(byMode).toEqual({ transit: 45, walk: 10, bike: 10, wait: 10 });
+  });
+});

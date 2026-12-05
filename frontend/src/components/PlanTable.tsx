@@ -1,7 +1,7 @@
 import { MODE_NAMES, legNotes, placeName } from '../plan/files';
-import { legDurationS, modeTotals, planEnd, planStart } from '../plan/plan';
+import { modeTotals, planEnd, planStart, shownDurationS } from '../plan/plan';
 import type { Leg, Plan, PlanIssue } from '../plan/types';
-import { formatDate, formatDuration, formatTimeOnDay } from '../time';
+import { clockDurationS, formatDate, formatDuration, formatTimeOnDay } from '../time';
 import { RouteBadge } from './RouteBadge';
 
 interface Props {
@@ -26,7 +26,7 @@ export function PlanTable({ plan, issues }: Props) {
     <div className="plan-table">
       <p className="plan-meta">
         <strong>{formatDate(start.time)}</strong> · {when(start.time)} to {when(end.time)} ·{' '}
-        {formatDuration((Date.parse(end.time) - Date.parse(start.time)) / 1000)} ·{' '}
+        {formatDuration(clockDurationS(start.time, end.time))} ·{' '}
         {placeName(start.place)} → {placeName(end.place)}
       </p>
       {/* The trip by kind of leg, each edged in its colour (as in the itinerary). */}
@@ -67,7 +67,7 @@ export function PlanTable({ plan, issues }: Props) {
               <td className="num">{when(leg.start.time)}</td>
               <td>{placeName(leg.end.place)}</td>
               <td className="num">{when(leg.end.time)}</td>
-              <td className="num">{formatDuration(legDurationS(leg))}</td>
+              <td className="num">{formatDuration(shownDurationS(leg))}</td>
               <td>
                 {leg.transit && (
                   <>

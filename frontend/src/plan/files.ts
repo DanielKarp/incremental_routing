@@ -2,7 +2,7 @@
 
 import { formatDuration, formatLocalDateTime, formatTime } from '../time';
 import { hillNotes, hillProfile } from './hills';
-import { legDurationS, planStart, withWaits } from './plan';
+import { legDurationS, planStart, shownDurationS, withWaits } from './plan';
 import type { Leg, Place, Plan } from './types';
 
 export const PLAN_FORMAT = 'incremental-routing-plan';
@@ -41,7 +41,7 @@ export function addedText(legs: Leg[]): string {
   if (!leg) return '';
   const [start, end] = [formatTime(leg.start.time), formatTime(leg.end.time)];
   if (leg.mode === 'wait') {
-    const minutes = formatDuration(legDurationS(leg));
+    const minutes = formatDuration(shownDurationS(leg));
     return `Wait ${minutes} at ${placeName(leg.start.place)}, ${start} → ${end}`;
   }
   const what = leg.transit ? leg.transit.routeName : MODE_NAMES[leg.mode];
@@ -237,7 +237,8 @@ export function planToCsv(plan: Plan): string {
     formatLocalDateTime(leg.start.time),
     text(placeName(leg.end.place)),
     formatLocalDateTime(leg.end.time),
-    (legDurationS(leg) / 60).toFixed(1),
+    // As the depart and arrive columns show it, to the minute.
+    (shownDurationS(leg) / 60).toFixed(1),
     text(leg.transit?.agency ?? ''),
     text(leg.transit?.routeName ?? ''),
     text(leg.transit?.headsign ?? ''),
