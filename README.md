@@ -147,14 +147,17 @@ north to Milpitas and back south to the airport](docs/screenshots/trip-5-the-lon
    - **Undo**, pinned to the bottom under both panes, says what it will undo ("Undo remove") and
      steps back through every change. Ctrl+Z (Cmd+Z on a Mac) does the same, and the steps
      survive a reload.
-4. **Finish** with *Summary & export*. It shows a map of the whole trip and the itinerary.
+4. **Finish** with *Summary & export*. It shows a map of the whole trip, the time it spends
+   in transit, walking, cycling and waiting (and how far it walks and cycles), and the
+   itinerary.
    - Print both.
    - Download a CSV, or add the trip to your calendar (.ics).
    - *Save plan (.json)* to keep the plan or send it to someone. *Open plan…* (top of the
      page) loads it again.
 
    ![The trip summary for the San Jose to Marina trip: print and export buttons, a map of the
-   whole trip, and a table of every leg](docs/screenshots/summary.jpg)
+   whole trip, the time in transit, walking, cycling and waiting, and a table of every
+   leg](docs/screenshots/summary.jpg)
 
 **Good to know.**
 

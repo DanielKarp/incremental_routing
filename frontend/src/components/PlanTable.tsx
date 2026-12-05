@@ -1,6 +1,6 @@
 import { MODE_NAMES, legNotes, placeName } from '../plan/files';
-import { legDurationS, planEnd, planStart } from '../plan/plan';
-import type { Plan, PlanIssue } from '../plan/types';
+import { legDurationS, modeTotals, planEnd, planStart } from '../plan/plan';
+import type { Leg, Plan, PlanIssue } from '../plan/types';
 import { formatDate, formatDuration, formatTimeOnDay } from '../time';
 import { RouteBadge } from './RouteBadge';
 
@@ -8,6 +8,13 @@ interface Props {
   plan: Plan;
   issues: PlanIssue[];
 }
+
+const TOTAL_NAMES: Record<Leg['mode'], string> = {
+  transit: 'Transit',
+  walk: 'Walking',
+  bike: 'Cycling',
+  wait: 'Waiting',
+};
 
 /** The finished trip: every leg with its places and times. Used on screen and in print. */
 export function PlanTable({ plan, issues }: Props) {
@@ -22,6 +29,16 @@ export function PlanTable({ plan, issues }: Props) {
         {formatDuration((Date.parse(end.time) - Date.parse(start.time)) / 1000)} ·{' '}
         {placeName(start.place)} → {placeName(end.place)}
       </p>
+      {/* The trip by kind of leg, each edged in its colour (as in the itinerary). */}
+      <ul className="mode-totals" aria-label="Time by kind of leg">
+        {modeTotals(plan).map((total) => (
+          <li key={total.mode} className={`mode-total mode-${total.mode}`}>
+            <span className="mode-total-name">{TOTAL_NAMES[total.mode]}</span>{' '}
+            {formatDuration(total.seconds)}
+            {total.distanceM !== null && `, ${(total.distanceM / 1000).toFixed(1)} km`}
+          </li>
+        ))}
+      </ul>
       {errors.length > 0 && (
         <p className="issue issue-error">
           This plan has {errors.length} problem{errors.length > 1 ? 's' : ''}:{' '}

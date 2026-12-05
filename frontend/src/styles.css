@@ -805,6 +805,29 @@ button.trip-stops-back {
   margin: 0 0 8px;
 }
 
+/* Time by kind of leg: Transit 1 h 41 min · Walking 17 min, 1.0 km · … */
+.mode-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mode-total {
+  padding-left: 8px;
+  border-left: 4px solid var(--mode-fill);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.mode-total-name {
+  font-weight: 600;
+}
+
 .print-only {
   display: none;
 }

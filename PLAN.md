@@ -37,8 +37,9 @@ built from either end.
 - Forward and backward planning from an anchor picked on the map.
 - Walk and bike routes from Valhalla, with editable times, and a height profile for hilly bike
   rides (decision 10).
-- A final itinerary listing every leg with start and end time and place. It can be printed
-  with a map, or exported as CSV, a calendar file or a JSON plan.
+- A final itinerary listing every leg with start and end time and place, and the time spent
+  in each kind of leg (with walking and cycling distances). It can be printed with a map, or
+  exported as CSV, a calendar file or a JSON plan.
 
 **Out of scope**
 

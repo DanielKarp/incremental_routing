@@ -5,6 +5,7 @@ import {
   findIssues,
   isEndLeg,
   maxDurationS,
+  modeTotals,
   planEnd,
   planStart,
   prependLeg,
@@ -226,5 +227,44 @@ describe('findIssues', () => {
     expect(findIssues(plan)).toEqual([
       expect.objectContaining({ kind: 'bikes-not-allowed', severity: 'warning', legId: 'train' }),
     ]);
+  });
+});
+
+describe('modeTotals', () => {
+  const path = (distanceM: number) => ({
+    provider: 'valhalla',
+    distanceM,
+    routedDurationS: 0,
+    geometry: [] as [number, number][],
+  });
+
+  it('adds up the time in each kind of leg, waits included, in a fixed order', () => {
+    // Bike 7:40-7:50, a wait until the train at 8:00, the train to 8:45, a walk to 8:55.
+    expect(modeTotals(commute)).toEqual([
+      { mode: 'transit', seconds: 45 * 60, distanceM: null, legs: 1 },
+      { mode: 'walk', seconds: 10 * 60, distanceM: null, legs: 1 },
+      { mode: 'bike', seconds: 10 * 60, distanceM: null, legs: 1 },
+      { mode: 'wait', seconds: 10 * 60, distanceM: null, legs: 1 },
+    ]);
+    const all = modeTotals(commute).reduce((sum, m) => sum + m.seconds, 0);
+    expect(all).toBe(75 * 60);
+  });
+
+  it('gives walks and bike rides their distance, from their routes', () => {
+    const plan = appendLegs(emptyPlan, [
+      { ...bike, path: path(1600) },
+      train,
+      { ...walk, path: path(450) },
+      { ...leg('walk2', 'walk', OFFICE, '08:55', HOME, '09:00'), path: path(300) },
+    ]);
+    const byMode = Object.fromEntries(modeTotals(plan).map((m) => [m.mode, m]));
+    expect(byMode.walk).toMatchObject({ seconds: 15 * 60, distanceM: 750, legs: 2 });
+    expect(byMode.bike).toMatchObject({ distanceM: 1600, legs: 1 });
+    expect(byMode.transit.distanceM).toBeNull();
+  });
+
+  it('leaves out the kinds of leg the plan has none of', () => {
+    expect(modeTotals(appendLegs(emptyPlan, [train])).map((m) => m.mode)).toEqual(['transit']);
+    expect(modeTotals(emptyPlan)).toEqual([]);
   });
 });

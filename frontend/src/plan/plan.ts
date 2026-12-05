@@ -16,6 +16,32 @@ export function legDurationS(leg: Leg): number {
   return (toMs(leg.end.time) - toMs(leg.start.time)) / 1000;
 }
 
+/** The time spent in one kind of leg over a whole plan, and for walks and bike rides the distance. */
+export interface ModeTotal {
+  mode: Leg['mode'];
+  seconds: number;
+  /** Walks and bike rides only: their routes' length, or null if none has a route. */
+  distanceM: number | null;
+  legs: number;
+}
+
+const TOTALS_ORDER: Leg['mode'][] = ['transit', 'walk', 'bike', 'wait'];
+
+/** Each kind of leg the plan has (transit, walk, bike, wait, in that order), with its totals. */
+export function modeTotals(plan: Plan): ModeTotal[] {
+  return TOTALS_ORDER.flatMap((mode) => {
+    const legs = plan.legs.filter((l) => l.mode === mode);
+    if (!legs.length) return [];
+    const seconds = legs.reduce((sum, l) => sum + legDurationS(l), 0);
+    const routed = legs.filter((l) => l.path);
+    const distanceM =
+      (mode === 'walk' || mode === 'bike') && routed.length
+        ? routed.reduce((sum, l) => sum + (l.path?.distanceM ?? 0), 0)
+        : null;
+    return [{ mode, seconds, distanceM, legs: legs.length }];
+  });
+}
+
 export function newLegId(): string {
   return crypto.randomUUID();
 }
