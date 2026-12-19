@@ -4,6 +4,7 @@ import {
   clockDurationS,
   formatClock,
   formatDayAndTime,
+  formatShortDate,
   formatTime,
   isPlausibleInput,
   localInputToIso,
@@ -87,5 +88,13 @@ describe('a duration as the clock shows it', () => {
     );
     const parts = cuts.slice(1).reduce((sum, end, i) => sum + clockDurationS(cuts[i], end), 0);
     expect(parts).toBe(clockDurationS(cuts[0], cuts.at(-1) as string));
+  });
+});
+
+describe('a short date', () => {
+  it('is the Bay Area date, whatever the instant says in UTC', () => {
+    // 2:41 a.m. UTC on Dec 15 is still Dec 14 in the Bay Area.
+    expect(formatShortDate('2026-12-15T02:41:53Z')).toBe('Dec 14, 2026');
+    expect(formatShortDate('2026-11-23T10:41:53Z')).toBe('Nov 23, 2026');
   });
 });

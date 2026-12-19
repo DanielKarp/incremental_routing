@@ -31,7 +31,7 @@ import { PlanTable } from './components/PlanTable';
 import { StartSection } from './components/StartSection';
 import { TimetableStatus, useTimetableStatus } from './components/TimetableStatus';
 import { UndoBar } from './components/UndoBar';
-import { uncoveredOn } from './coverage';
+import { lastUpdated, uncoveredOn } from './coverage';
 import { DoubleClicks } from './doubleClicks';
 import { isTypingIn, isUndoKey } from './keys';
 import { filterLines } from './lineFilter';
@@ -88,7 +88,15 @@ import {
 } from './searchScope';
 import { keepFocusInView } from './scroll';
 import { loadHistory, loadSession, saveHistory, saveSession } from './storage';
-import { isPlausibleInput, localInputToIso, nowLocalInput, toLocalInput } from './time';
+import {
+  formatDate,
+  formatShortDate,
+  formatTime,
+  isPlausibleInput,
+  localInputToIso,
+  nowLocalInput,
+  toLocalInput,
+} from './time';
 import { type TransitSearch, useTransitList } from './transitList';
 import { type UndoLabel, type UndoStep, undoesTime } from './undo';
 
@@ -295,6 +303,10 @@ export function App() {
 
   const day = timeInput.slice(0, 10);
   const uncovered = committed || anchorTime ? uncoveredOn(feeds, day) : [];
+  // When the timetable was last built from 511's feed (weekly), for the footer.
+  const updated = lastUpdated(feeds);
+  const updatedTitle =
+    updated && `Timetable built from 511.org's feed ${formatDate(updated)}, ${formatTime(updated)}`;
 
   // The ride you'd change from (forwards) or to (backwards), for transfer rules.
   const ride = plan ? adjacentRide(plan, direction) : null;
@@ -1066,8 +1078,17 @@ export function App() {
                 </section>
               )}
               <footer className="muted">
-                Transit data: 511.org · Routing: {health?.routing_provider ?? '…'} · Map ©
-                OpenStreetMap contributors, OpenFreeMap
+                Transit data: 511.org
+                {updated && (
+                  <>
+                    ,{' '}
+                    <time dateTime={updated} title={updatedTitle ?? undefined}>
+                      updated {formatShortDate(updated)}
+                    </time>
+                  </>
+                )}{' '}
+                · Routing: {health?.routing_provider ?? '…'} · Map © OpenStreetMap contributors,
+                OpenFreeMap
               </footer>
             </section>
 

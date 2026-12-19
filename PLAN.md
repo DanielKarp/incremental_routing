@@ -160,7 +160,8 @@ feed as agencies update. The feed's overall date range (2021–2099) says nothin
 tracked per agency:
 
 - the build lists agencies whose schedules end within 30 days, and flags expired ones;
-- the UI names any agency whose schedule doesn't cover the day being planned.
+- the UI names any agency whose schedule doesn't cover the day being planned;
+- the footer says when the timetable was last built from the feed ("updated Nov 23, 2026").
 
 The Deploy workflow rebuilds the timetable from the current feed every Monday (§6). In the
 feed of 2026-11-23, Golden Gate Transit's and Golden Gate Ferry's schedules end first, on

@@ -28,6 +28,13 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
 
 const weekdayFormat = new Intl.DateTimeFormat('en-US', { timeZone: PLAN_TZ, weekday: 'short' });
 
+const monthDayYearFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: PLAN_TZ,
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
+
 const shortDateFormat = new Intl.DateTimeFormat('en-US', {
   timeZone: PLAN_TZ,
   weekday: 'short',
@@ -53,6 +60,11 @@ export function clockDurationS(startIso: string, endIso: string): number {
 /** "Monday, October 12, 2026". */
 export function formatDate(iso: string): string {
   return dateFormat.format(new Date(iso));
+}
+
+/** "Oct 12, 2026". */
+export function formatShortDate(iso: string): string {
+  return monthDayYearFormat.format(new Date(iso));
 }
 
 /** "Tue Oct 20, 9:00 AM". */

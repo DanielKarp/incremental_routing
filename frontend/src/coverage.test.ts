@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FeedInfo } from './api';
-import { uncoveredOn } from './coverage';
+import { lastUpdated, uncoveredOn } from './coverage';
 
 const feed = (over: Partial<FeedInfo>): FeedInfo => ({
   feed_id: 'bayarea',
@@ -32,5 +32,19 @@ describe('uncoveredOn', () => {
     const old = feed({ feed_id: 'vta', start_date: '2026-08-10', end_date: '2026-10-25' });
     expect(uncoveredOn([old], '2026-10-25')).toEqual([]);
     expect(uncoveredOn([old], '2026-10-26')).toEqual(['vta']);
+  });
+});
+
+describe('lastUpdated', () => {
+  it('is when the feeds were last loaded: the latest of them', () => {
+    const older = feed({ feed_id: 'a', loaded_at: '2026-12-14T12:30:05Z' });
+    const newer = feed({ feed_id: 'b', loaded_at: '2026-12-15T04:41:53+00:00' });
+    expect(lastUpdated([older, newer])).toBe('2026-12-15T04:41:53+00:00');
+    expect(lastUpdated([newer, older])).toBe('2026-12-15T04:41:53+00:00');
+  });
+
+  it('is unknown before the timetable has come, or from a date it cannot read', () => {
+    expect(lastUpdated([])).toBeNull();
+    expect(lastUpdated([feed({ loaded_at: 'soon' })])).toBeNull();
   });
 });
