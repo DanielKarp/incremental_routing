@@ -1133,6 +1133,13 @@ record of it.
     10:23 AM", or "East San Jose by 7:10 AM". Flipping the switch wipes the other end's place
     and time in, the way the switch moved; not when Next leg first shows, when the direction
     changes otherwise (Undo, Clear plan), or for anyone who asks for less motion.
+28. **A start before anything else.** With no plan and no start (a first visit, or after
+    clearing the start), a dialog asks "Where and when do you start?" over the dimmed app:
+    the date and time, *Choose the place on the map*, or *open a saved plan…*. Choosing on the
+    map closes it and a banner over the map says to click where you start; the sidebar stays
+    dimmed and inert until you do. Escape goes between the dialog and the map. *Clear plan*
+    asks whether to clear just the legs or the start's place and time too (which brings the
+    dialog back, with *Undo* in it); Undo restores either, start and time included.
 
 **Risks:**
 

@@ -68,10 +68,11 @@ north to Milpitas and back south to the airport](docs/screenshots/trip-5-the-lon
 
 ## Using it
 
-1. **Plan from a point.** Click the map and set the time. It can be where you set off, where
-   you need to be, or anywhere in between. Give it a name such as "Home". Until you add the
-   first leg you can drag its pin, or click the map and choose *Move the start here*; *Undo*
-   puts it back.
+1. **Plan from a point.** The app first asks where and when you start: set the time, choose
+   *Choose the place on the map* and click the map (or open a saved plan). It can be where you
+   set off, where you need to be, or anywhere in between. Give it a name such as "Home". Until
+   you add the first leg you can drag its pin, or click the map and choose *Move the start
+   here*; *Undo* puts it back.
 2. **Add legs** under *Next leg*. Choose *Depart from* to plan forwards, from where and when
    the trip ends so far, or *Arrive at* to plan backwards, to where and when it starts. The
    place and time show under the switch. Then choose a mode:
@@ -147,6 +148,8 @@ north to Milpitas and back south to the airport](docs/screenshots/trip-5-the-lon
    - **Undo**, pinned to the bottom under both panes, says what it will undo ("Undo remove") and
      steps back through every change. Ctrl+Z (Cmd+Z on a Mac) does the same, and the steps
      survive a reload.
+   - *Clear plan* asks whether to clear just the legs, keeping where and when you start, or
+     the start too, which takes you back to the first question. *Undo* brings back either.
 4. **Finish** with *Summary & export*. It shows a map of the whole trip, the time it spends
    in transit, walking, cycling and waiting (and how far it walks and cycles), and the
    itinerary.

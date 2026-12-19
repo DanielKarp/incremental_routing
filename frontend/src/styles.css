@@ -154,7 +154,16 @@ body {
   gap: 8px;
 }
 
+/* The sidebar and the map each have their cell, so the banner over the map can share the map's
+   (see .map-banner) without pushing it into a row of its own. */
+.sidebar {
+  grid-column: 1;
+  grid-row: 1;
+}
+
 .map {
+  grid-column: 2;
+  grid-row: 1;
   height: 100%;
   min-height: 300px;
 }
@@ -256,11 +265,13 @@ footer {
     height: 100dvh;
   }
   .map {
+    grid-column: 1;
     grid-row: 1;
     /* Never taller than its row, which would cover the top of the panel. */
     min-height: 0;
   }
   .sidebar {
+    grid-row: 2;
     border-right: 0;
     border-top: 1px solid var(--border);
   }
@@ -273,9 +284,11 @@ footer {
     grid-template-rows: minmax(0, 1fr);
   }
   .map {
-    grid-row: auto;
+    grid-column: 2;
+    grid-row: 1;
   }
   .sidebar {
+    grid-row: 1;
     border-top: 0;
     border-right: 1px solid var(--border);
   }
@@ -738,6 +751,75 @@ button.trip-stops-back {
   padding: 8px 16px;
   background: var(--bg);
   border-top: 1px solid var(--border);
+}
+
+/* A small dialog over the dimmed page: the start dialog, and Clear plan's question. */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 40%);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(440px, 100%);
+  padding: 20px;
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 30%);
+}
+
+.dialog h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.dialog p {
+  margin: 0;
+}
+
+.start-prompt-undo {
+  align-self: flex-start;
+}
+
+/* While the start is being chosen on the map, the sidebar waits (dimmed, and inert in App.tsx). */
+.sidebar.waiting {
+  opacity: 0.35;
+}
+
+/* Over the map while the start is chosen there: "Click the map where you start. Back". In the
+   map's own grid cell, whichever the layout. */
+.map-banner {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  justify-self: center;
+  z-index: 2;
+  margin: 12px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 25%);
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  .map-banner {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 700px) and (orientation: landscape) and (max-height: 500px) {
+  .map-banner {
+    grid-column: 2;
+  }
 }
 
 /* Summary dialog. */

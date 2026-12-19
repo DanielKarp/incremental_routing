@@ -26,8 +26,10 @@ import {
   type PendingPath,
   type TripSelection,
 } from './components/NextLeg';
+import { ClearDialog } from './components/ClearDialog';
 import { PlanSummary } from './components/PlanSummary';
 import { PlanTable } from './components/PlanTable';
+import { StartPrompt } from './components/StartPrompt';
 import { StartSection } from './components/StartSection';
 import { TimetableStatus, useTimetableStatus } from './components/TimetableStatus';
 import { UndoBar } from './components/UndoBar';
@@ -57,7 +59,7 @@ import {
   stopPlace,
   waitLeg,
 } from './plan/build';
-import { addedText, parsePlanJson } from './plan/files';
+import { addedText, parsePlanJson, placeName } from './plan/files';
 import {
   type EditResult,
   appendLegs,
@@ -90,6 +92,7 @@ import { keepFocusInView } from './scroll';
 import { loadHistory, loadSession, saveHistory, saveSession } from './storage';
 import {
   formatDate,
+  formatDayAndTime,
   formatShortDate,
   formatTime,
   isPlausibleInput,
@@ -98,7 +101,7 @@ import {
   toLocalInput,
 } from './time';
 import { type TransitSearch, useTransitList } from './transitList';
-import { type UndoLabel, type UndoStep, undoesTime } from './undo';
+import { type UndoLabel, type UndoStep, undoText, undoesTime } from './undo';
 
 const NO_LEGS: Leg[] = [];
 
@@ -220,6 +223,12 @@ export function App() {
   const [added, setAdded] = useState<(AddedLegs & { legIds: string[] }) | null>(null);
   const addCount = useRef(0);
   const [showSummary, setShowSummary] = useState(false);
+  // Clear plan's question: the legs only, or the start too?
+  const [askClear, setAskClear] = useState(false);
+  // Before there's a start (a first visit, or after clearing it), the start dialog asks for one;
+  // once you've chosen to pick the place on the map, a banner over it says so. Either way the
+  // rest of the app waits.
+  const [pickingStart, setPickingStart] = useState(false);
   // A picture of the map for the summary and print: undefined while drawing, null if none.
   const [mapImage, setMapImage] = useState<string | null | undefined>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -295,6 +304,9 @@ export function App() {
   const pathMode = mode === 'walk' || mode === 'bike';
   // What a click on empty map does: set (or move) the point the plan grows from, pick a walk or
   // bike end point, or open the map's menu there.
+  const needsStart = !committed && !anchorPlace;
+  const startDialog = needsStart && !pickingStart;
+
   const onEmptyClick = emptyClick({
     hasStart: !!anchorPlace,
     movingStart: movingAnchor,
@@ -497,9 +509,14 @@ export function App() {
   // it's left to a field that has focus. It returns whether it did anything.
   const escapeKey = useRef<() => boolean>(undefined);
   useEffect(() => {
-    undoKey.current = () => !showSummary && !busy && undo();
+    undoKey.current = () => !showSummary && !askClear && !busy && undo();
     escapeKey.current = () => {
-      if (showSummary) return false;
+      // A dialog takes Escape itself.
+      if (showSummary || askClear || startDialog) return false;
+      if (needsStart) {
+        setPickingStart(false); // Back to the start dialog from the map.
+        return true;
+      }
       if (movingAnchor) setMovingAnchor(false);
       else if (pending) cancelPending();
       else if (selection && !busy) backToList();
@@ -536,7 +553,9 @@ export function App() {
   }, []);
 
   /** Remove every leg but keep the start point. Undo brings them back. */
-  function clear() {
+  /** Clear the legs, and with `start` the start's place and time too (then the start dialog). */
+  function clear(start = false) {
+    setAskClear(false);
     if (!plan) return;
     clearMessages();
     // Undo plans from the end you were at again.
@@ -549,6 +568,13 @@ export function App() {
     // Even when the plan ended where it started.
     setLineFilter('');
     setLongWindow(false);
+    // Undo brings the start back with the legs (the step holds the plan, start and all).
+    if (start) {
+      setAnchorPlace(null);
+      setTimeInput(nowLocalInput());
+      setMovingAnchor(false);
+      setPickingStart(false);
+    }
   }
 
   /** Runs an action that waits for the timetable or the router; `fail` says what went wrong. */
@@ -981,21 +1007,14 @@ export function App() {
 
   return (
     <>
-      <div className="app">
-        <aside className="sidebar">
+      <div className="app" inert={startDialog || askClear}>
+        <aside className={needsStart ? 'sidebar waiting' : 'sidebar'} inert={needsStart}>
           <div className="sidebar-head">
             <header className="panel-header">
               <h1>Incremental Routing</h1>
               <button type="button" className="link" onClick={() => fileInput.current?.click()}>
                 Open plan…
               </button>
-              <input
-                ref={fileInput}
-                type="file"
-                accept=".json,application/json"
-                hidden
-                onChange={openPlanFile}
-              />
             </header>
             {alert && (
               <p
@@ -1167,7 +1186,7 @@ export function App() {
               history={history}
               onUndo={undo}
               canClear={!!committed}
-              onClear={clear}
+              onClear={() => setAskClear(true)}
               disabled={busy}
             />
           )}
@@ -1196,7 +1215,45 @@ export function App() {
             else if (!busy && (id === 'walk' || id === 'bike')) void addPathAt(id, point);
           }}
         />
+        {needsStart && pickingStart && (
+          <div className="map-banner" role="status">
+            Click the map where you start.{' '}
+            <button type="button" className="link" onClick={() => setPickingStart(false)}>
+              Back
+            </button>
+          </div>
+        )}
       </div>
+      {/* Outside the app, so the start dialog can open a plan while the sidebar waits. */}
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={openPlanFile}
+      />
+      {startDialog && (
+        <StartPrompt
+          timeInput={timeInput}
+          onTime={(value) => {
+            setTimeInput(value);
+            clearMessages();
+          }}
+          onChooseOnMap={() => setPickingStart(true)}
+          onOpenPlan={() => fileInput.current?.click()}
+          undoText={history.length ? undoText(history) : null}
+          onUndo={() => undo()}
+          message={alert?.tone === 'error' ? alert.text : null}
+        />
+      )}
+      {askClear && committed && (
+        <ClearDialog
+          legs={committed.legs.length}
+          start={`${placeName(committed.anchor.place)}, ${formatDayAndTime(committed.anchor.time)}`}
+          onClear={clear}
+          onCancel={() => setAskClear(false)}
+        />
+      )}
       {showSummary && committed && (
         <PlanSummary
           plan={committed}
