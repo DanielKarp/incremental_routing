@@ -149,7 +149,7 @@ north to Milpitas and back south to the airport](docs/screenshots/trip-5-the-lon
    - **Undo**, pinned to the bottom under both panes, says what it will undo ("Undo remove") and
      steps back through every change. Ctrl+Z (Cmd+Z on a Mac) does the same, and the steps
      survive a reload.
-   - *Clear plan* removes the legs and asks whether to also reset the date, time and start
+   - *Clear plan* removes the legs and asks whether to also reset the start date, time and
      location: *Yes* takes you back to the first question, *No* plans again from the same
      start. *Undo* brings back either.
 4. **Finish** with *Summary & export*. It shows a map of the whole trip, the time it spends

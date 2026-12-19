@@ -51,7 +51,7 @@ describe("Clear plan's question", () => {
   it('asks whether to reset the start too: Yes, No or Cancel', () => {
     expect(html).toContain('role="alertdialog" aria-modal="true" aria-labelledby="clear-title"');
     expect(html).toContain(
-      '<h2 id="clear-title">Also reset the date, time, and start location?</h2>',
+      '<h2 id="clear-title">Also reset the start date, time, and location?</h2>',
     );
     const buttons = [...html.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]);
     expect(buttons).toEqual(['Yes', 'No', 'Cancel']);

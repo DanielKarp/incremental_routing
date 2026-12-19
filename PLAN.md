@@ -1138,7 +1138,7 @@ record of it.
     location": the date and time, *Choose location on the map*, or *open a saved plan…*.
     Choosing on the map closes it and a banner over the map says "Select start location on
     map."; the sidebar stays dimmed and inert until you do. Escape goes between the dialog
-    and the map. *Clear plan* removes the legs and asks "Also reset the date, time, and start
+    and the map. *Clear plan* removes the legs and asks "Also reset the start date, time, and
     location?": *Yes* resets them too (and the dialog comes back, with *Undo* in it), *No*
     keeps them. Undo restores either, start and time included.
 

@@ -37,7 +37,7 @@ export function ClearDialog({ onClear, onCancel }: Props) {
           onCancel();
         }}
       >
-        <h2 id="clear-title">Also reset the date, time, and start location?</h2>
+        <h2 id="clear-title">Also reset the start date, time, and location?</h2>
         <div className="row wrap">
           <button type="button" className="secondary danger" onClick={() => onClear(true)}>
             Yes
