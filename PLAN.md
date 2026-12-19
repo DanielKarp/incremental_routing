@@ -1134,12 +1134,13 @@ record of it.
     and time in, the way the switch moved; not when Next leg first shows, when the direction
     changes otherwise (Undo, Clear plan), or for anyone who asks for less motion.
 28. **A start before anything else.** With no plan and no start (a first visit, or after
-    clearing the start), a dialog asks "Where and when do you start?" over the dimmed app:
-    the date and time, *Choose the place on the map*, or *open a saved plan…*. Choosing on the
-    map closes it and a banner over the map says to click where you start; the sidebar stays
-    dimmed and inert until you do. Escape goes between the dialog and the map. *Clear plan*
-    asks whether to clear just the legs or the start's place and time too (which brings the
-    dialog back, with *Undo* in it); Undo restores either, start and time included.
+    clearing the start), a dialog over the dimmed app says "Select start date, time, and
+    location": the date and time, *Choose location on the map*, or *open a saved plan…*.
+    Choosing on the map closes it and a banner over the map says "Select start location on
+    map."; the sidebar stays dimmed and inert until you do. Escape goes between the dialog
+    and the map. *Clear plan* removes the legs and asks "Also reset the date, time, and start
+    location?": *Yes* resets them too (and the dialog comes back, with *Undo* in it), *No*
+    keeps them. Undo restores either, start and time included.
 
 **Risks:**
 

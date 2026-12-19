@@ -44,7 +44,7 @@ export function StartPrompt(props: Props) {
           onChooseOnMap();
         }}
       >
-        <h2 id="start-prompt-title">Where and when do you start?</h2>
+        <h2 id="start-prompt-title">Select start date, time, and location</h2>
         <p id="start-prompt-text" className="muted">
           A trip is planned one leg at a time from a point in place and time. It can be where you
           set off, where you need to be, or anywhere in between.
@@ -55,7 +55,7 @@ export function StartPrompt(props: Props) {
           </p>
         )}
         <label className="field">
-          When
+          Date and Time
           <input
             type="datetime-local"
             value={timeInput}
@@ -69,7 +69,7 @@ export function StartPrompt(props: Props) {
         )}
         <div className="row wrap align-center">
           <button ref={choose} type="button" disabled={!plausible} onClick={onChooseOnMap}>
-            Choose the place on the map
+            Choose location on the map
           </button>
           <span className="muted">
             or{' '}

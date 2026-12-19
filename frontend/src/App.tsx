@@ -59,7 +59,7 @@ import {
   stopPlace,
   waitLeg,
 } from './plan/build';
-import { addedText, parsePlanJson, placeName } from './plan/files';
+import { addedText, parsePlanJson } from './plan/files';
 import {
   type EditResult,
   appendLegs,
@@ -92,7 +92,6 @@ import { keepFocusInView } from './scroll';
 import { loadHistory, loadSession, saveHistory, saveSession } from './storage';
 import {
   formatDate,
-  formatDayAndTime,
   formatShortDate,
   formatTime,
   isPlausibleInput,
@@ -1217,7 +1216,7 @@ export function App() {
         />
         {needsStart && pickingStart && (
           <div className="map-banner" role="status">
-            Click the map where you start.{' '}
+            Select start location on map.{' '}
             <button type="button" className="link" onClick={() => setPickingStart(false)}>
               Back
             </button>
@@ -1248,8 +1247,6 @@ export function App() {
       )}
       {askClear && committed && (
         <ClearDialog
-          legs={committed.legs.length}
-          start={`${placeName(committed.anchor.place)}, ${formatDayAndTime(committed.anchor.time)}`}
           onClear={clear}
           onCancel={() => setAskClear(false)}
         />

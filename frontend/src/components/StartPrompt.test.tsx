@@ -19,19 +19,22 @@ describe('the start dialog', () => {
       />,
     );
 
-  it('asks where and when, with the time to set and the place to choose on the map', () => {
+  it('asks for the date, time and place, the place to choose on the map', () => {
     const html = render('2026-12-19T10:30');
     expect(html).toContain('role="dialog" aria-modal="true" aria-labelledby="start-prompt-title"');
-    expect(html).toContain('<h2 id="start-prompt-title">Where and when do you start?</h2>');
+    expect(html).toContain(
+      '<h2 id="start-prompt-title">Select start date, time, and location</h2>',
+    );
     expect(html).toContain('<input type="datetime-local" value="2026-12-19T10:30"/>');
-    expect(html).toContain('<button type="button">Choose the place on the map</button>');
+    expect(html).toContain('Date and Time<input type="datetime-local"');
+    expect(html).toContain('<button type="button">Choose location on the map</button>');
     expect(html).toContain('open a saved plan…');
     expect(html).not.toContain('Undo');
   });
 
   it("won't go on to the map with a time far from today, and says why", () => {
     const html = render('1926-12-19T10:30');
-    expect(html).toContain('disabled="">Choose the place on the map</button>');
+    expect(html).toContain('disabled="">Choose location on the map</button>');
     expect(html).toContain('Choose a date within');
   });
 
@@ -43,27 +46,14 @@ describe('the start dialog', () => {
 });
 
 describe("Clear plan's question", () => {
-  const render = (legs: number) =>
-    renderToStaticMarkup(
-      <ClearDialog
-        legs={legs}
-        start="Union Square, Tue Dec 1, 9:00 AM"
-        onClear={nothing}
-        onCancel={nothing}
-      />,
+  const html = renderToStaticMarkup(<ClearDialog onClear={nothing} onCancel={nothing} />);
+
+  it('asks whether to reset the start too: Yes, No or Cancel', () => {
+    expect(html).toContain('role="alertdialog" aria-modal="true" aria-labelledby="clear-title"');
+    expect(html).toContain(
+      '<h2 id="clear-title">Also reset the date, time, and start location?</h2>',
     );
-
-  it('asks whether to clear the start too, naming it, with Cancel', () => {
-    const html = render(4);
-    expect(html).toContain('role="alertdialog"');
-    expect(html).toContain('Its 4 legs go, and Undo brings them back.');
-    expect(html).toContain('Clear where and when it starts too (Union Square, Tue Dec 1,');
-    expect(html).toContain('>Clear the legs</button>');
-    expect(html).toContain('>Clear legs and start</button>');
-    expect(html).toContain('>Cancel</button>');
-  });
-
-  it('speaks of one leg as one', () => {
-    expect(render(1)).toContain('Its leg goes, and Undo brings it back.');
+    const buttons = [...html.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]);
+    expect(buttons).toEqual(['Yes', 'No', 'Cancel']);
   });
 });
