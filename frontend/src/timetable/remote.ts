@@ -11,7 +11,7 @@ import type { Timetable } from './timetable';
 /** The queries the page may ask. */
 export type Queries = Pick<
   Timetable,
-  'health' | 'feeds' | 'nearbyStops' | 'departures' | 'arrivals' | 'trip' | 'lines'
+  'health' | 'feeds' | 'nearbyStops' | 'departures' | 'arrivals' | 'trip' | 'lines' | 'network'
 >;
 export type Method = keyof Queries;
 const METHODS = new Set<string>([
@@ -22,6 +22,7 @@ const METHODS = new Set<string>([
   'arrivals',
   'trip',
   'lines',
+  'network',
 ] satisfies Method[]);
 
 /** An error, as it crosses: a TimetableError keeps its status. */

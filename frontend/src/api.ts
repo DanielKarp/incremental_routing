@@ -137,6 +137,11 @@ export interface CallQuery {
   access?: PathMode;
   /** The transit leg you'd change from (forwards) or to (backwards), for transfer rules. */
   transfer?: { stopId: string; tripId?: string };
+  /**
+   * Stops you're at already, such as the platforms of the station the plan starts from: no
+   * time is needed to get to them.
+   */
+  atStops?: string[];
   /** At most this many trips of each route, headsign and stop. */
   perRoute?: number;
   /** At most this many trips in all (up to 500). */
@@ -149,6 +154,48 @@ export interface LinePath {
   stop_sequence: number;
   /** [lon, lat] pairs. */
   geometry: [number, number][];
+}
+
+/**
+ * What a station's best service is, which decides from how far out the map shows it: rail
+ * (BART, Caltrain, ...) and ferries from the whole Bay, light rail and cable cars ('tram') at
+ * city zoom, buses at street zoom.
+ */
+export type StationTier = 'rail' | 'ferry' | 'tram' | 'bus';
+
+/**
+ * Somewhere to start from on the map: a station's platforms, or stops sharing a name (a stop
+ * and its twin across the street), all within 75 m of its point.
+ */
+export interface Station {
+  /** Its first stop's stop_id. */
+  id: string;
+  name: string;
+  /** Where its first stop is: the busiest of its best service's stops. */
+  lat: number;
+  lon: number;
+  tier: StationTier;
+  /** The agencies stopping there, busiest first. */
+  agencies: string[];
+  /** The colour of its busiest line of its tier, hex without '#'. */
+  color: string | null;
+  /** Its stops' stop_ids, the first stop first. */
+  stops: string[];
+}
+
+/** A rail, light rail or ferry line, drawn faintly while you choose where to start. */
+export interface NetworkLine {
+  tier: StationTier;
+  /** Hex without '#'. */
+  color: string | null;
+  /** [lon, lat] pairs. */
+  geometry: [number, number][];
+}
+
+/** The stations and the lines between them, for choosing where to start on the map. */
+export interface Network {
+  stations: Station[];
+  lines: NetworkLine[];
 }
 
 export class ApiError extends Error {
@@ -291,6 +338,7 @@ export const api = {
     direction: 'forward' | 'backward',
     trips: { trip_id: string; stop_sequence: number }[],
   ) => query('lines', direction, trips),
+  network: () => query('network'),
   /** A route from the router, or a RoutingError (or ConfigError) saying why there's none. */
   route: async (mode: PathMode, origin: LatLon, destination: LatLon): Promise<RouteResult> =>
     routing().route(mode, origin, destination),

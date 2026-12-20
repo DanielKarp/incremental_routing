@@ -15,6 +15,11 @@ export interface Place {
   /** Set when the place is a transit stop. */
   stopId?: string;
   /**
+   * Set when the place is a station you picked on the map: its stops (platforms, bus bays), all
+   * within 75 m. You're there already, so catching a trip at one needs no walk.
+   */
+  stationStops?: string[];
+  /**
    * Set when you gave the place its name, rather than it being named after a stop nearby or by
    * its coordinates. A new walk or bike end point near such a place takes its name.
    */

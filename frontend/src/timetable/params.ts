@@ -38,6 +38,8 @@ export interface CallParams {
   access: PathMode;
   transfer: TransferContext | null;
   perRoute: number | null;
+  /** Stops at the point itself: they need no time to get to. */
+  atStops: Set<string>;
 }
 
 type Problems = [field: string, message: string][];
@@ -126,6 +128,11 @@ export function callParams(q: CallQuery, local: Zone): CallParams {
   const perRoute = q.perRoute
     ? check.number('per_route', q.perRoute, { ge: 1, le: 20 }, true)
     : null;
+  // The app's own addition: the server took no such field.
+  const atStops = q.atStops ?? [];
+  if (!Array.isArray(atStops) || atStops.some((s) => typeof s !== 'string')) {
+    check.problems.push(['at_stops', 'Input should be a valid list of strings']);
+  }
   check.done();
   const stopId = transfer ? String(transfer.stopId) : '';
   return {
@@ -138,6 +145,7 @@ export function callParams(q: CallQuery, local: Zone): CallParams {
     access: mode,
     transfer: stopId ? { stopId, tripId: transfer?.tripId ? String(transfer.tripId) : null } : null,
     perRoute,
+    atStops: new Set(atStops),
   };
 }
 

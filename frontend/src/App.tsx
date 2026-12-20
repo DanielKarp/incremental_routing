@@ -13,8 +13,10 @@ import {
   type FeedInfo,
   type Health,
   type LatLon,
+  type Network,
   type PathMode,
   type RouteResult,
+  type Station,
   type TransitCall,
 } from './api';
 import { TRIPS_PER_LINE, groupCalls, lineKey } from './callGroups';
@@ -55,6 +57,7 @@ import {
   pinName,
   placeAsNamed,
   previewLine,
+  stationPlace,
   stopChoices,
   stopPlace,
   waitLeg,
@@ -311,6 +314,22 @@ export function App() {
     movingStart: movingAnchor,
     pathMode,
   });
+  // While you choose where to start, the map shows the stations to start from, and the rail and
+  // ferry lines between them. They're found once, the first time.
+  const choosingStart = onEmptyClick === 'start' && !committed;
+  const [network, setNetwork] = useState<Network | null>(null);
+  const wantNetwork = choosingStart && !network && timetable !== 'failed';
+  useEffect(() => {
+    if (!wantNetwork) return;
+    let current = true;
+    api.network().then(
+      (found) => current && setNetwork(found),
+      () => {}, // The timetable says why it can't be had; the map just shows no stations.
+    );
+    return () => {
+      current = false;
+    };
+  }, [wantNetwork]);
 
   const day = timeInput.slice(0, 10);
   const uncovered = committed || anchorTime ? uncoveredOn(feeds, day) : [];
@@ -357,6 +376,8 @@ export function App() {
             transfer: transferContext(ride, direction),
             perRoute: TRIPS_PER_LINE,
             limit: CALL_LIMIT,
+            // At a station you picked, its platforms are no walk away.
+            atStops: frontier.place.stationStops,
           },
           // Don't offer the trip you're already on at this end of the plan.
           skip: onIt && { tripId: onIt.tripId, serviceDate: onIt.serviceDate },
@@ -605,6 +626,20 @@ export function App() {
     remember('move start');
     void chooseAnchor(point);
     return true;
+  }
+
+  /**
+   * Start at a station clicked on the map (or move the start there): at its point and named
+   * after it, with no walk to any of its platforms. Undo puts the start back.
+   */
+  function startAtStation(station: Station) {
+    if (committed || busy) return;
+    clearMessages();
+    remember('move start');
+    anchorRequest.current++; // A stop's name on its way for an earlier point isn't wanted now.
+    setAnchorPlace(stationPlace(station));
+    setMovingAnchor(false);
+    resetBuilder();
   }
 
   async function chooseAnchor(point: LatLon) {
@@ -1205,6 +1240,9 @@ export function App() {
           onMoveStart={moveAnchor}
           legs={committed?.legs ?? NO_LEGS}
           onPick={pickOnMap}
+          network={network}
+          showNetwork={choosingStart}
+          onChooseStation={startAtStation}
           onHoverLines={setMapHover}
           onChooseLine={chooseLine}
           onChooseStop={(sequence) => !busy && void chooseStop(sequence)}

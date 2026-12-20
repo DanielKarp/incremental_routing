@@ -122,6 +122,8 @@ export function isPlace(v: unknown): v is Place {
     isNum(v.lon) &&
     (v.name === undefined || isStr(v.name)) &&
     (v.stopId === undefined || isStr(v.stopId)) &&
+    (v.stationStops === undefined ||
+      (Array.isArray(v.stationStops) && v.stationStops.every(isStr))) &&
     (v.named === undefined || typeof v.named === 'boolean')
   );
 }

@@ -15,8 +15,12 @@ import type {
   LatLon,
   LinePath,
   NearbyStop,
+  Network,
+  NetworkLine,
   PathMode,
   RouteInfo,
+  Station,
+  StationTier,
   TransferRule,
   TransitCall,
   TripDetail,
@@ -130,6 +134,44 @@ interface TripRow {
   route: RouteInfo | null;
 }
 
+// A station's stops are all within this of its point (its first stop), so starting there needs
+// no walk to any of them: as plan.ts's SAME_PLACE_M, within which no walk leg is added.
+const STATION_M = 75;
+// Best first: a station's tier is its best service's.
+const TIERS: StationTier[] = ['rail', 'ferry', 'tram', 'bus'];
+// Agencies whose routes are buses, whatever route_type says: Commute.org's shuttles are rail.
+const BUS_AGENCIES = new Set(['Commute.org Shuttles']);
+
+/** A GTFS route_type (or an extended one) as a station tier. */
+export function routeTier(routeType: number, agency: string | null = null): StationTier {
+  if (agency && BUS_AGENCIES.has(agency)) return 'bus';
+  if (routeType >= 100) {
+    const kind = Math.floor(routeType / 100);
+    if (kind === 1 || kind === 4) return 'rail'; // Railway, urban railway.
+    if (kind === 10 || kind === 12) return 'ferry'; // Water transport, ferry.
+    if (kind === 9 || kind === 13 || kind === 14) return 'tram'; // Tram, aerial lift, funicular.
+    return 'bus';
+  }
+  if (routeType === 1 || routeType === 2) return 'rail'; // Subway, rail.
+  if (routeType === 4) return 'ferry';
+  // Light rail, cable tram, aerial lift, funicular, monorail.
+  if ([0, 5, 6, 7, 12].includes(routeType)) return 'tram';
+  return 'bus'; // Bus, trolleybus, and anything else.
+}
+
+/** A stop that trips call at, as network() groups them into stations. */
+interface ServedStop {
+  stopId: string;
+  name: string;
+  lat: number;
+  lon: number;
+  /** Trips calling, by routes.id. */
+  routes: Map<number, number>;
+  /** Its best service's place in TIERS, and how many of its trips that is. */
+  tier: number;
+  trips: number;
+}
+
 // Trips are read this many at a time (SQLite takes up to 32766 parameters).
 const TRIPS_AT_ONCE = 10_000;
 
@@ -153,6 +195,7 @@ export class Timetable {
   private readonly statements = new Map<string, Statement>();
   private readonly services = new Map<string, Set<number>>();
   private readonly shapes = new Map<number, ShapePoint[]>();
+  private kept: Network | null = null;
 
   constructor(
     private readonly db: Database,
@@ -282,6 +325,15 @@ export class Timetable {
     return paths;
   }
 
+  /**
+   * The stations and the rail, light rail and ferry lines, for choosing where to start on the
+   * map. Worked out the first time it's asked for (a fraction of a second), then kept.
+   */
+  network(): Network {
+    this.kept ??= { stations: this.stations(), lines: this.networkLines() };
+    return this.kept;
+  }
+
   close(): void {
     for (const statement of this.statements.values()) statement.free();
     this.statements.clear();
@@ -292,6 +344,7 @@ export class Timetable {
     // Each feed's nearby stops, by stop_id, feeds in the order their nearest stops come.
     const stopsByFeed = new Map<Feed, Map<string, Near>>();
     for (const near of this.nearby(p.lat, p.lon, p.radiusM, p.access)) {
+      if (p.atStops.has(near.stop.stop_id)) near.stop.access_s = 0;
       let stops = stopsByFeed.get(near.feed);
       if (!stops) stopsByFeed.set(near.feed, (stops = new Map()));
       stops.set(near.stop.stop_id, near);
@@ -423,6 +476,177 @@ export class Timetable {
       });
     }
     return stops.sort((a, b) => a.stop.distance_m - b.stop.distance_m);
+  }
+
+  /** How many trips each path carries, by routes.id. */
+  private pathRoutes(): Map<number, Map<number, number>> {
+    const paths = new Map<number, Map<number, number>>();
+    for (const [path, route, trips] of this.all(
+      `SELECT p.path, t.route, COUNT(*) FROM trips t JOIN patterns p ON p.id = t.pattern
+       WHERE t.route IS NOT NULL GROUP BY p.path, t.route`,
+      [],
+    ) as number[][]) {
+      let routes = paths.get(path);
+      if (!routes) paths.set(path, (routes = new Map()));
+      routes.set(route, trips);
+    }
+    return paths;
+  }
+
+  /** A route's tier, as its place in TIERS. */
+  private tierOf(route: number): number {
+    const info = this.routes.get(route);
+    return info ? TIERS.indexOf(routeTier(info.route_type, info.agency ?? null)) : TIERS.length - 1;
+  }
+
+  /**
+   * Every stop where you can board or alight some trip, grouped into stations: platforms with
+   * the same parent station, or else stops with the same name, that are within STATION_M of the
+   * station's first stop. That's the busiest stop of the group's best service, and the next
+   * station starts from the busiest stop left over.
+   */
+  private stations(): Station[] {
+    const pathRoutes = this.pathRoutes();
+    const served = new Map<number, Map<number, number>>();
+    for (const [path, stop, pickup, dropOff] of this.all(
+      'SELECT path, stop, pickup_type, drop_off_type FROM path_stops WHERE stop IS NOT NULL',
+      [],
+    ) as number[][]) {
+      const routes = pathRoutes.get(path);
+      if (!routes || (pickup === 1 && dropOff === 1)) continue;
+      let trips = served.get(stop);
+      if (!trips) served.set(stop, (trips = new Map()));
+      for (const [route, n] of routes) trips.set(route, (trips.get(route) ?? 0) + n);
+    }
+    const parentNames = new Map(
+      this.all('SELECT feed, stop_id, name FROM stops WHERE location_type = 1', []).map(
+        ([feed, stopId, name]) => [`${feed}\n${stopId}`, name as string],
+      ),
+    );
+    const groups = new Map<string, { parentName: string | null; stops: ServedStop[] }>();
+    for (const [id, feed, stopId, name, lat, lon, parent] of this.all(
+      `SELECT id, feed, stop_id, name, lat, lon, parent_station FROM stops
+       WHERE location_type = 0 AND lat IS NOT NULL AND lon IS NOT NULL ORDER BY id`,
+      [],
+    )) {
+      const routes = served.get(id as number);
+      if (!routes) continue;
+      let tier = TIERS.length;
+      let trips = 0;
+      for (const [route, n] of routes) {
+        const t = this.tierOf(route);
+        if (t < tier) [tier, trips] = [t, 0];
+        if (t === tier) trips += n;
+      }
+      const key = parent ? `parent\n${feed}\n${parent}` : `name\n${feed}\n${name}`;
+      let group = groups.get(key);
+      if (!group) {
+        const parentName = parent ? (parentNames.get(`${feed}\n${parent}`) ?? null) : null;
+        groups.set(key, (group = { parentName, stops: [] }));
+      }
+      group.stops.push({
+        stopId: stopId as string,
+        name: name as string,
+        lat: lat as number,
+        lon: lon as number,
+        routes,
+        tier,
+        trips,
+      });
+    }
+    const stations: Station[] = [];
+    for (const { parentName, stops } of groups.values()) {
+      stops.sort((a, b) => a.tier - b.tier || b.trips - a.trips);
+      let left = stops;
+      while (left.length) {
+        const first = left[0];
+        const near = (s: ServedStop) => haversineM(first.lat, first.lon, s.lat, s.lon) <= STATION_M;
+        const members = left.filter(near);
+        left = left.filter((s) => !near(s));
+        const whole = members.length === stops.length;
+        stations.push(this.station(members, whole && parentName ? parentName : first.name));
+      }
+    }
+    return stations;
+  }
+
+  /** A station of some stops, the first one first: who stops there, and in what colour. */
+  private station(stops: ServedStop[], name: string): Station {
+    const [first] = stops;
+    const byAgency = new Map<string, { tier: number; trips: number }>();
+    let color: string | null = null;
+    let busiest = 0;
+    const routes = new Map<number, number>();
+    for (const stop of stops) {
+      for (const [route, n] of stop.routes) routes.set(route, (routes.get(route) ?? 0) + n);
+    }
+    for (const [route, n] of routes) {
+      const info = this.routes.get(route);
+      const tier = this.tierOf(route);
+      if (info?.agency) {
+        const seen = byAgency.get(info.agency) ?? { tier, trips: 0 };
+        byAgency.set(info.agency, { tier: Math.min(seen.tier, tier), trips: seen.trips + n });
+      }
+      if (tier === first.tier && n > busiest) {
+        [busiest, color] = [n, info?.color || null];
+      }
+    }
+    // Best service first, then busiest first.
+    const agencies = [...byAgency].sort(
+      (a, b) => a[1].tier - b[1].tier || b[1].trips - a[1].trips || (a[0] < b[0] ? -1 : 1),
+    );
+    return {
+      id: first.stopId,
+      name,
+      lat: first.lat,
+      lon: first.lon,
+      tier: TIERS[first.tier],
+      agencies: agencies.map(([agency]) => agency),
+      color,
+      stops: stops.map((s) => s.stopId),
+    };
+  }
+
+  /**
+   * Each rail, light rail and ferry path once (in its busiest route's colour), following its
+   * shape, or stop to stop where it has none, simplified as line previews are. Rail comes last,
+   * to be drawn over the rest.
+   */
+  private networkLines(): NetworkLine[] {
+    const pathRoutes = this.pathRoutes();
+    const lines: NetworkLine[] = [];
+    const seen = new Set<string>();
+    for (const [path, shape] of this.all('SELECT id, shape FROM paths ORDER BY id', []) as (
+      | number
+      | null
+    )[][]) {
+      const routes = pathRoutes.get(path!);
+      if (!routes) continue;
+      const [route] = [...routes].sort((a, b) => b[1] - a[1])[0];
+      const tier = TIERS[this.tierOf(route)];
+      if (tier === 'bus') continue;
+      const color = this.routes.get(route)?.color || null;
+      let line: [number, number][];
+      let key: string;
+      if (shape !== null) {
+        key = `shape\n${shape}\n${color}`;
+        if (seen.has(key)) continue;
+        const blob = this.first('SELECT points FROM shapes WHERE id = ?', [shape])?.[0];
+        line = blob instanceof Uint8Array ? decodeShape(blob).map((p) => [p.lon, p.lat]) : [];
+      } else {
+        line = this.all(
+          `SELECT s.lon, s.lat FROM path_stops ps JOIN stops s ON s.id = ps.stop
+           WHERE ps.path = ? ORDER BY ps.stop_sequence`,
+          [path],
+        ) as [number, number][];
+        key = `stops\n${JSON.stringify(line)}\n${color}`;
+        if (seen.has(key)) continue;
+      }
+      seen.add(key);
+      if (line.length < 2) continue;
+      lines.push({ tier, color, geometry: simplifyLine(line, LINE_SIMPLIFY_M) });
+    }
+    return lines.sort((a, b) => TIERS.indexOf(b.tier) - TIERS.indexOf(a.tier));
   }
 
   /** The services running on a date: calendar.txt's, then calendar_dates.txt's changes. */

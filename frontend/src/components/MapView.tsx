@@ -1,9 +1,17 @@
 import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
 import * as maplibregl from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { type Ref, type RefObject, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import type { LatLon } from '../api';
-import { isPale } from '../color';
+import {
+  type Ref,
+  type RefObject,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import type { LatLon, Network, NetworkLine, Station, StationTier } from '../api';
+import { fade, isPale } from '../color';
 import {
   type LinePreview,
   accessText,
@@ -46,6 +54,17 @@ const EDGE_PX = 8;
 const POINTER_SLOP_PX = 6;
 // At most this many line names in the hover label.
 const MAX_LABELS = 4;
+// While you choose where to start, the map shows the stations from these zooms on: rail and
+// ferries from the whole Bay, light rail at city zoom, buses at street zoom. The lines between
+// them are drawn this much of the way from their colour to white. Rail and ferry stations are
+// drawn a little larger than the rest (pixels).
+const STATION_LAYERS: { id: string; tiers: StationTier[]; minzoom: number; larger: number }[] = [
+  { id: 'stations-bus', tiers: ['bus'], minzoom: 15, larger: 0 },
+  { id: 'stations-tram', tiers: ['tram'], minzoom: 13, larger: 0 },
+  { id: 'stations-major', tiers: ['rail', 'ferry'], minzoom: 0, larger: 1.5 },
+];
+const STATION_LAYER_IDS = STATION_LAYERS.map((l) => l.id);
+const NETWORK_FADE = 0.55;
 
 export interface PreviewStop {
   lat: number;
@@ -102,6 +121,11 @@ interface Props {
   pendingRoute: [number, number][] | null;
   /** Whether a click on empty map picks a point (shows a crosshair), rather than open the menu. */
   picking: boolean;
+  /** The stations and the rail and ferry lines, once they've been found. */
+  network: Network | null;
+  /** Whether to show them, and let you start at a station: while you choose where to start. */
+  showNetwork: boolean;
+  onChooseStation: (station: Station) => void;
   /** Whether the start pin can be dragged (before the first leg). */
   startDraggable: boolean;
   /** The start pin was dropped there. False if the start can't move now: the pin goes back. */
@@ -127,15 +151,19 @@ interface OpenMenu {
   outdated: (now: Props) => boolean;
 }
 
-/** What's under the pointer: a stop of the trip being chosen, or some line previews. */
+/**
+ * What's under the pointer: a station to start from, a stop of the trip being chosen, or some
+ * line previews.
+ */
 type Hit =
+  | { kind: 'station'; id: string }
   | { kind: 'stop'; stop: maplibregl.MapGeoJSONFeature }
   | { kind: 'lines'; keys: string[] };
 
 export function MapView(props: Props) {
   const { ref, start, end, lines, focusLine, frameLine, tripPreview } = props;
   const { pendingPoint, pendingRoute } = props;
-  const { picking, legs } = props;
+  const { picking, legs, network, showNetwork } = props;
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   // Map event handlers are bound once; these keep them looking at the latest props.
@@ -160,6 +188,15 @@ export function MapView(props: Props) {
   useEffect(() => {
     latest.current = props;
   });
+  // The stations by ID, for the handlers to label and choose them.
+  const stationsById = useMemo(
+    () => new Map((network?.stations ?? []).map((s) => [s.id, s])),
+    [network],
+  );
+  const stations = useRef(stationsById);
+  useEffect(() => {
+    stations.current = stationsById;
+  });
 
   useEffect(() => {
     const m = new maplibregl.Map({
@@ -178,6 +215,14 @@ export function MapView(props: Props) {
       offset: TIP_OFFSET_PX,
       maxWidth: 'none', // Set to fit the map (see keepInMap).
     });
+    // The station under the pointer, drawn larger.
+    let pointed: string | null = null;
+    const pointAt = (id: string | null) => {
+      if (id === pointed) return;
+      if (pointed !== null) m.setFeatureState({ source: 'stations', id: pointed }, { on: false });
+      if (id !== null) m.setFeatureState({ source: 'stations', id }, { on: true });
+      pointed = id;
+    };
     let hovered: string[] = [];
     const hover = (keys: string[]) => {
       if (keys.join('\n') === hovered.join('\n')) return;
@@ -234,18 +279,22 @@ export function MapView(props: Props) {
     m.on('mousemove', (e) => {
       const hit = hitAt(m, e.point);
       m.getCanvas().style.cursor = hit ? 'pointer' : latest.current.picking ? 'crosshair' : '';
+      pointAt(hit?.kind === 'station' ? hit.id : null);
       if (!hit) {
         tip.remove();
         hover([]);
         return;
       }
-      tip.setLngLat(e.lngLat).setDOMContent(hitLabel(hit, latest.current.lines)).addTo(m);
+      const { lines, start } = latest.current;
+      const label = hitLabel(hit, lines, stations.current, !!start);
+      tip.setLngLat(e.lngLat).setDOMContent(label).addTo(m);
       keepInMap(m, tip, TIP_OFFSET_PX);
       hover(hit.kind === 'lines' ? hit.keys : []);
     });
     m.on('mouseout', () => {
       tip.remove();
       hover([]);
+      pointAt(null);
     });
     // Only your moves come from an input event.
     m.on('movestart', (e) => {
@@ -278,7 +327,11 @@ export function MapView(props: Props) {
         return;
       }
       tip.remove(); // What it labelled is about to change.
-      if (hit.kind === 'stop') {
+      if (hit.kind === 'station') {
+        const station = stations.current.get(hit.id);
+        pointAt(null);
+        if (station) latest.current.onChooseStation(station);
+      } else if (hit.kind === 'stop') {
         const { sequence, choosable } = hit.stop.properties;
         if (choosable) onChooseStop(Number(sequence));
       } else if (hit.keys.length === 1) {
@@ -398,6 +451,22 @@ export function MapView(props: Props) {
     const source = map.current?.getSource<maplibregl.GeoJSONSource>('legs');
     if (styleReady && source) source.setData(legFeatures(legs));
   }, [styleReady, legs]);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !styleReady || !network) return;
+    m.getSource<maplibregl.GeoJSONSource>('network')?.setData(networkFeatures(network.lines));
+    m.getSource<maplibregl.GeoJSONSource>('stations')?.setData(stationFeatures(network.stations));
+  }, [styleReady, network]);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !styleReady) return;
+    const visibility = showNetwork ? 'visible' : 'none';
+    for (const id of ['network-lines', ...STATION_LAYER_IDS]) {
+      m.setLayoutProperty(id, 'visibility', visibility);
+    }
+  }, [styleReady, showNetwork]);
 
   // Show the whole plan whenever it changes.
   useEffect(() => {
@@ -547,10 +616,63 @@ const round: maplibregl.LineLayerSpecification['layout'] = {
 };
 
 function addOverlayLayers(m: maplibregl.Map) {
+  m.addSource('network', { type: 'geojson', data: EMPTY });
+  m.addSource('stations', { type: 'geojson', data: EMPTY, promoteId: 'id' });
   m.addSource('line-previews', { type: 'geojson', data: EMPTY });
   m.addSource('trip-preview', { type: 'geojson', data: EMPTY });
   m.addSource('legs', { type: 'geojson', data: EMPTY });
   m.addSource('pending', { type: 'geojson', data: EMPTY });
+
+  // While you choose where to start: the rail and ferry lines, faint, and the stations on them
+  // (see STATION_LAYERS), drawn as the stops of a trip you can choose are. Under everything else.
+  m.addLayer({
+    id: 'network-lines',
+    type: 'line',
+    source: 'network',
+    layout: { ...round, visibility: 'none' },
+    paint: {
+      'line-color': ['get', 'color'],
+      'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.5, 14, 3],
+    },
+  });
+  // Larger under the pointer (MapLibre only takes zoom as the outermost input).
+  const pointedAt: maplibregl.ExpressionSpecification = [
+    'boolean',
+    ['feature-state', 'on'],
+    false,
+  ];
+  for (const { id, tiers, minzoom, larger } of STATION_LAYERS) {
+    const radius = (r: number): maplibregl.ExpressionSpecification => [
+      'case',
+      pointedAt,
+      r + larger + 2,
+      r + larger,
+    ];
+    m.addLayer({
+      id,
+      type: 'circle',
+      source: 'stations',
+      minzoom,
+      filter: ['in', ['get', 'tier'], ['literal', tiers]],
+      layout: { visibility: 'none' },
+      paint: {
+        'circle-radius': [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          9,
+          radius(3.5),
+          12,
+          radius(5),
+          15,
+          radius(6),
+        ],
+        'circle-color': '#ffffff',
+        'circle-stroke-color': routeEdge,
+        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 1.5, 12, 2],
+      },
+    });
+  }
 
   // The lines you could take: thin and see-through under everything else. The ones pointed at
   // get a white halo, where a planned ride has a dark edge (a pale line gets a thin dark one).
@@ -699,15 +821,26 @@ function highlightLines(m: maplibregl.Map, keys: string[]) {
 }
 
 function hitAt(m: maplibregl.Map, point: maplibregl.Point): Hit | null {
+  const box: [maplibregl.PointLike, maplibregl.PointLike] = [
+    [point.x - POINTER_SLOP_PX, point.y - POINTER_SLOP_PX],
+    [point.x + POINTER_SLOP_PX, point.y + POINTER_SLOP_PX],
+  ];
+  // While you choose where to start, a station comes first: the one drawn on top under the
+  // pointer (a rail station over a tram stop), or else the nearest just beside it.
+  const shownStations = STATION_LAYER_IDS.filter(
+    (id) => m.getLayer(id) && m.getLayoutProperty(id, 'visibility') === 'visible',
+  );
+  if (shownStations.length) {
+    const [onTop] = m.queryRenderedFeatures(point, { layers: shownStations });
+    const beside = () => m.queryRenderedFeatures(box, { layers: shownStations });
+    const station = onTop ?? closestTo(m, point, beside());
+    if (station) return { kind: 'station', id: String(station.properties.id) };
+  }
   // A line's stop counts as the line.
   const layers = ['trip-preview-stops', 'line-previews-hit', 'line-preview-stops'].filter((id) =>
     m.getLayer(id),
   );
   if (!layers.length) return null;
-  const box: [maplibregl.PointLike, maplibregl.PointLike] = [
-    [point.x - POINTER_SLOP_PX, point.y - POINTER_SLOP_PX],
-    [point.x + POINTER_SLOP_PX, point.y + POINTER_SLOP_PX],
-  ];
   const features = m.queryRenderedFeatures(box, { layers });
   const stop = features.find((f) => f.layer.id === 'trip-preview-stops');
   if (stop) return { kind: 'stop', stop };
@@ -715,8 +848,48 @@ function hitAt(m: maplibregl.Map, point: maplibregl.Point): Hit | null {
   return keys.length ? { kind: 'lines', keys } : null;
 }
 
-/** What the label on the map says about what's under the pointer. */
-function hitLabel(hit: Hit, lines: LinePreview[]): Node {
+/** Of some point features, the one drawn nearest a point on the map, if any. */
+function closestTo(
+  m: maplibregl.Map,
+  point: maplibregl.Point,
+  features: maplibregl.MapGeoJSONFeature[],
+): maplibregl.MapGeoJSONFeature | null {
+  let best: maplibregl.MapGeoJSONFeature | null = null;
+  let bestD = Infinity;
+  for (const f of features) {
+    if (f.geometry.type !== 'Point') continue;
+    const [lon, lat] = f.geometry.coordinates;
+    const d = m.project([lon, lat]).dist(point);
+    if (d < bestD) [best, bestD] = [f, d];
+  }
+  return best;
+}
+
+/**
+ * What the label on the map says about what's under the pointer. A station says who stops
+ * there, and what a click does: start there, or move the start there.
+ */
+function hitLabel(
+  hit: Hit,
+  lines: LinePreview[],
+  stations: Map<string, Station>,
+  hasStart: boolean,
+): Node {
+  if (hit.kind === 'station') {
+    const station = stations.get(hit.id);
+    const label = document.createDocumentFragment();
+    if (!station) return label;
+    label.append(
+      element('strong', 'map-tip-station', station.name),
+      element('div', 'map-tip-agencies', station.agencies.join(' · ')),
+      element(
+        'div',
+        'map-tip-action',
+        hasStart ? 'Click to move the start here' : 'Click to start here',
+      ),
+    );
+    return label;
+  }
   if (hit.kind === 'stop') {
     const { name, time, choosable } = hit.stop.properties;
     const when = time ? ` · ${formatTime(String(time))}` : '';
@@ -953,6 +1126,29 @@ function legFeatures(legs: Leg[]): FeatureCollection<LineString | Point> {
     features.push(point(first, { end: 'start' }), point(last, { end: 'end' }));
   }
   return { type: 'FeatureCollection', features };
+}
+
+/**
+ * The rail and ferry lines, each in its colour faded towards white; a pale one (Caltrain's grey,
+ * BART's yellow) in grey, as its stations' edges are, or it would fade away.
+ */
+function networkFeatures(lines: NetworkLine[]): FeatureCollection<LineString> {
+  return {
+    type: 'FeatureCollection',
+    features: lines.map((l) => ({
+      type: 'Feature',
+      properties: { color: fade(isPale(l.color) ? null : l.color, NETWORK_FADE) },
+      geometry: { type: 'LineString', coordinates: l.geometry },
+    })),
+  };
+}
+
+/** The stations, with their tier and colours; the rest is looked up by ID. */
+function stationFeatures(stations: Station[]): FeatureCollection<Point> {
+  return {
+    type: 'FeatureCollection',
+    features: stations.map((s) => point(s, { id: s.id, tier: s.tier, ...colors(s.color) })),
+  };
 }
 
 function lineFeatures(lines: LinePreview[]): FeatureCollection<LineString | Point> {

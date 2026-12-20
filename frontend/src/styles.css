@@ -1310,6 +1310,15 @@ button.call-line-button:hover:not(:disabled) .call-headsign {
   margin-top: 2px;
 }
 
+/* A station to start from: its name, then who stops there. */
+.map-tip-station {
+  display: block;
+}
+
+.map-tip-agencies {
+  color: #374151;
+}
+
 /* The colours of the panel's light theme: a map popup is white either way. */
 .map-tip .issue-warning,
 .map-menu .issue-warning {

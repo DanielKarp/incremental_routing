@@ -101,7 +101,8 @@ bike and wait legs you add keep their **end** time fixed and compute the start t
 ## 4. Data model
 
 ```ts
-interface Place { lat; lon; name?; named? /* you typed the name */; stopId? }
+interface Place { lat; lon; name?; named? /* you typed the name */; stopId?;
+                  stationStops? /* a station you started at: its platforms, no walk away */ }
 interface Waypoint { place: Place; time: string /* ISO, with offset */ }
 interface Leg {
   id: string;
@@ -1141,6 +1142,23 @@ record of it.
     and the map. *Clear plan* removes the legs and asks "Also reset the start date, time, and
     location?": *Yes* resets them too (and the dialog comes back, with *Undo* in it), *No*
     keeps them. Undo restores either, start and time included.
+29. **Stations to start from.** While you choose where to start (from the start dialog, or
+    after *Move*), the map shows stations as the stops of a trip you can choose are drawn:
+    white, ringed in the colour of the busiest line of their best service. Rail and ferry
+    stations show from the whole Bay, slightly larger; light rail and cable car stops from
+    zoom 13; bus stops from zoom 15. Rail, light rail and ferry lines are drawn faintly under
+    them, their colours 55% of the way to white (grey for pale ones, as their edges are).
+    A station is the platforms of one parent station, or else stops of the same name (a
+    stop and its twin across the street), all within 75 m of its first stop, the busiest of
+    its best service's. Platforms further apart (VTA's staggered light rail platforms, some
+    Caltrain stations) are separate stations, named after their own stop. Pointing at one
+    shows its name and the agencies stopping there, best service first; clicking it puts the
+    start there, named after it. The start then lists the station's stops, and a trip from
+    or to any of them needs no walk and adds no walk leg ("no walk" in the list): a train
+    arriving at 8:15 gets you to the station by 8:15. Bus bays with their own name (AC
+    Transit's "Fremont BART") are stations of their own. Commute.org's shuttles are marked
+    as rail in 511's feed, so they count as buses. The stations are worked out in the
+    timetable's worker, once (a third of a second for the Bay Area's 15,000).
 
 **Risks:**
 

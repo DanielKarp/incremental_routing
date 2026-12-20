@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { TransitCall } from './api';
 import { groupCalls } from './callGroups';
-import { choicesText, inListOrder, lineCall, linePreviews, previewText } from './linePreviews';
+import {
+  accessText,
+  choicesText,
+  inListOrder,
+  lineCall,
+  linePreviews,
+  previewText,
+} from './linePreviews';
 
 function call(trip: string, time: string): TransitCall {
   const iso = `2026-10-12T${time}:00-07:00`;
@@ -94,5 +101,17 @@ describe('line previews', () => {
     const later = groupCalls([at('a', '08:11'), at('b', '08:03')], 'departures');
     expect(choicesText(keys, linePreviews(later, 'departures', [], 'walk'))).not.toBe(shown);
     expect(choicesText(keys, linePreviews(groups, 'departures', [], 'bike'))).not.toBe(shown);
+  });
+});
+
+describe('the way to a stop', () => {
+  it('says how long, on foot or by bike', () => {
+    expect(accessText({ accessS: 120, access: 'walk' })).toBe('2 min walk');
+    expect(accessText({ accessS: 240, access: 'bike' })).toBe('4 min by bike');
+  });
+
+  it("says there's none when you're there already", () => {
+    expect(accessText({ accessS: 0, access: 'walk' })).toBe('no walk');
+    expect(accessText({ accessS: 0, access: 'bike' })).toBe('no bike ride');
   });
 });

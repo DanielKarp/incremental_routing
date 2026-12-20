@@ -1,10 +1,10 @@
 import type { PathMode, TransitCall } from '../api';
 import type { CallGroup } from '../callGroups';
 import { useHoverIntent } from '../hoverIntent';
-import { lineCall } from '../linePreviews';
+import { accessText, lineCall } from '../linePreviews';
 import { routeLabel } from '../plan/build';
 import type { TransferNote } from '../plan/transfers';
-import { formatDuration, formatTime } from '../time';
+import { formatTime } from '../time';
 import { NoBikesBadge, RouteBadge } from './RouteBadge';
 
 interface Props {
@@ -114,8 +114,7 @@ export function CallList(props: Props) {
               )}
               <span className="call-stop muted">
                 {route.agency ? `${route.agency} · ` : ''}
-                {stop.name} · {formatDuration(stop.access_s)}{' '}
-                {access === 'bike' ? 'by bike' : 'walk'}
+                {stop.name} · {accessText({ accessS: stop.access_s, access })}
               </span>
               <div className="call-times">
                 {trips.map((c) => {

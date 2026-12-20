@@ -84,6 +84,12 @@ describe('JSON plan files', () => {
     });
     const named = (value: unknown) => ({ ...walk.end, place: { ...walk.end.place, named: value } });
     expect(damage([{ ...walk, end: named('yes') }]).ok).toBe(false);
+    const station = (stops: unknown) => ({
+      ...walk.end,
+      place: { ...walk.end.place, stationStops: stops },
+    });
+    expect(damage([{ ...walk, end: station('P1') }]).ok).toBe(false);
+    expect(damage([{ ...walk, end: station([1]) }]).ok).toBe(false);
   });
 
   it('keeps which names are yours', () => {
@@ -93,6 +99,14 @@ describe('JSON plan files', () => {
       train,
     ]);
     expect(parsePlanJson(planToJson(mine))).toEqual({ ok: true, plan: mine });
+  });
+
+  it("keeps the station a plan starts at, with its platforms", () => {
+    const station = { ...walk.start.place, name: 'Fremont', stationStops: ['P1', 'P2'] };
+    const atStation = appendLegs({ anchor: { ...walk.start, place: station }, legs: [] }, [
+      { ...walk, start: { ...walk.start, place: station } },
+    ]);
+    expect(parsePlanJson(planToJson(atStation))).toEqual({ ok: true, plan: atStation });
   });
 });
 

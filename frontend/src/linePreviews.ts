@@ -54,9 +54,14 @@ export function linePreviews(
   });
 }
 
-/** "2 min walk", "4 min by bike": between the stop and your point. */
-export function accessText(preview: LinePreview): string {
-  return `${formatDuration(preview.accessS)} ${preview.access === 'bike' ? 'by bike' : 'walk'}`;
+/**
+ * "2 min walk", "4 min by bike": between the stop and your point. "No walk" when you're there
+ * already: at the stop, or at a station you started from.
+ */
+export function accessText(preview: Pick<LinePreview, 'accessS' | 'access'>): string {
+  const bike = preview.access === 'bike';
+  if (preview.accessS === 0) return bike ? 'no bike ride' : 'no walk';
+  return `${formatDuration(preview.accessS)} ${bike ? 'by bike' : 'walk'}`;
 }
 
 /** A line in words: "9:02 AM · 38R 48th Avenue · Beale St & Mission St, 2 min walk". */

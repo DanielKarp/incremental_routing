@@ -74,6 +74,13 @@ north to Milpitas and back south to the airport](docs/screenshots/trip-5-the-lon
    set off, where you need to be, or anywhere in between. Give it a name such as "Home". Until
    you add the first leg you can drag its pin, or click the map and choose *Move the start
    here*; *Undo* puts it back.
+
+   While you choose (and after *Move*), the map shows the stations you can start from, with
+   the rail and ferry lines faintly between them: rail and ferry stations from the whole Bay,
+   light rail and cable car stops closer in, and bus stops at street level. Point at one for
+   its name and who stops there, and click it to start there. A trip from any of its
+   platforms then needs no walk, so a train that arrives at 8:15 still gets you to the
+   station by 8:15.
 2. **Add legs** under *Next leg*. Choose *Depart from* to plan forwards, from where and when
    the trip ends so far, or *Arrive at* to plan backwards, to where and when it starts. The
    place and time show under the switch. Then choose a mode:

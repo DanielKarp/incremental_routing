@@ -5,6 +5,7 @@ import type {
   PathMode,
   RouteInfo,
   RouteResult,
+  Station,
   Stop,
   TransitCall,
   TripDetail,
@@ -40,6 +41,16 @@ export function routeLabel(route: RouteInfo): string {
 
 export function stopPlace(stop: Stop): Place {
   return { lat: stop.lat, lon: stop.lon, name: stop.name, stopId: stop.stop_id };
+}
+
+/** A station picked on the map, as the place to start from: there, and at all its stops. */
+export function stationPlace(station: Station): Place {
+  return {
+    lat: station.lat,
+    lon: station.lon,
+    name: station.name,
+    stationStops: [...station.stops],
+  };
 }
 
 /** Default label for a point picked on the map: the nearest stop if close, else coordinates. */
@@ -98,8 +109,12 @@ export function nudgedPlace(from: Place | null, point: { lat: number; lon: numbe
   return { lat: point.lat, lon: point.lon, name: from.name, named: true };
 }
 
-/** Whether getting between a place and a stop needs a walk leg of its own. */
+/**
+ * Whether getting between a place and a stop needs a walk leg of its own: not when the stop is
+ * there, or is one of the station's that the place is.
+ */
 export function needsConnector(from: Place, stop: Place): boolean {
+  if (stop.stopId && from.stationStops?.includes(stop.stopId)) return false;
   return distanceM(from, stop) > SAME_PLACE_M;
 }
 

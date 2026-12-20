@@ -15,6 +15,7 @@ import {
   pinName,
   placeAsNamed,
   previewLine,
+  stationPlace,
   stopChoices,
   transitLeg,
   waitLeg,
@@ -505,5 +506,36 @@ describe('moving the start a little', () => {
       name: 'My station',
       named: true,
     });
+  });
+});
+
+describe('starting at a station', () => {
+  const station = stationPlace({
+    id: 'P1',
+    name: 'Fremont',
+    lat: 37.4,
+    lon: -122.1,
+    tier: 'rail',
+    agencies: ['Bay Area Rapid Transit'],
+    color: 'FF9933',
+    stops: ['P1', 'P2'],
+  });
+
+  it('is there, named after it, with its platforms', () => {
+    expect(station).toEqual({
+      lat: 37.4,
+      lon: -122.1,
+      name: 'Fremont',
+      stationStops: ['P1', 'P2'],
+    });
+  });
+
+  it('needs no walk to any of its platforms, however they lie', () => {
+    // 110 m north: further than a walk is left out for, but one of the station's own.
+    const platform = { lat: 37.401, lon: -122.1, stopId: 'P2' };
+    expect(needsConnector(station, platform)).toBe(false);
+    expect(connectorEnds(station, platform, 'forward')).toBeNull();
+    expect(needsConnector(station, { ...platform, stopId: 'BUS' })).toBe(true);
+    expect(needsConnector({ lat: 37.4, lon: -122.1 }, platform)).toBe(true);
   });
 });
