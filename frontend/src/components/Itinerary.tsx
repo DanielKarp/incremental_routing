@@ -1,5 +1,5 @@
 import { Fragment, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
-import { MODE_NAMES, legNotes, legTitle, placeName } from '../plan/files';
+import { MODE_NAMES, legNotes, legTitle, placeName, rideText } from '../plan/files';
 import { hillProfile } from '../plan/hills';
 import {
   canMergeWithNext,
@@ -287,7 +287,7 @@ function LegSummary(props: {
     const t = leg.transit;
     return (
       <p>
-        <RouteBadge name={t.routeName} color={t.color} textColor={t.textColor} /> {t.headsign}{' '}
+        <RouteBadge name={t.routeName} color={t.color} textColor={t.textColor} /> {rideText(t)}{' '}
         {t.bikesAllowed === false && <NoBikesBadge />}
         <br />
         <span className="muted">

@@ -41,7 +41,7 @@ import { Zone, addDays, weekday } from './zone';
 
 // The compact timetable's layout this code reads (PRAGMA user_version, and the manifest's
 // schema_version).
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /** data/manifest.json: what `uv run ir-build-data` built, and the file to download. */
 export interface Manifest {
@@ -124,6 +124,8 @@ interface TripRow {
   feed: Feed;
   service: number;
   headsign: string | null;
+  /** trips.txt's trip_short_name. */
+  shortName: string | null;
   bikesAllowed: number | null;
   start: number;
   pattern: number;
@@ -157,6 +159,19 @@ export function routeTier(routeType: number, agency: string | null = null): Stat
   // Light rail, cable tram, aerial lift, funicular, monorail.
   if ([0, 5, 6, 7, 12].includes(routeType)) return 'tram';
   return 'bus'; // Bus, trolleybus, and anything else.
+}
+
+/**
+ * The trip's train number, as riders see it: "159" on Caltrain, "13" for SMART's "Trip 13".
+ * Only for rail, where trip_short_name is the number on the timetable; bus agencies fill it
+ * with codes riders rarely see. Null when there's none, or it only repeats the line's name (as
+ * ACE's "ACE" does).
+ */
+export function trainNumber(shortName: string | null, route: RouteInfo): string | null {
+  if (!shortName || routeTier(route.route_type, route.agency ?? null) !== 'rail') return null;
+  const number = shortName.trim().replace(/^(trip|train)\s+/i, '');
+  if (!number || [route.short_name, route.long_name].includes(number)) return null;
+  return number;
 }
 
 /** A stop that trips call at, as network() groups them into stations. */
@@ -299,6 +314,7 @@ export class Timetable {
       service_date: date,
       route: trip.route,
       headsign: trip.headsign,
+      train_number: trainNumber(trip.shortName, trip.route),
       bikes_allowed: trip.bikesAllowed,
       stops,
       shape: shape && shape.map((p): [number, number] => [p.lon, p.lat]),
@@ -749,7 +765,7 @@ export class Timetable {
   private tripRow(tripId: string): TripRow | null {
     const row = this.first(
       `SELECT t.feed, t.service, t.headsign, t.bikes_allowed, t.start, t.pattern, pa.id,
-              pa.shape, pa.first_seq, pa.last_seq, t.route
+              pa.shape, pa.first_seq, pa.last_seq, t.route, t.short_name
        FROM trips t JOIN patterns p ON p.id = t.pattern JOIN paths pa ON pa.id = p.path
        WHERE t.trip_id = ?`,
       [tripId],
@@ -768,6 +784,7 @@ export class Timetable {
       firstSeq: row[8] as number | null,
       lastSeq: row[9] as number | null,
       route: row[10] === null ? null : { ...this.routes.get(row[10] as number)! },
+      shortName: row[11] as string | null,
     };
   }
 

@@ -8,6 +8,7 @@ import {
   planToCsv,
   planToIcs,
   planToJson,
+  rideText,
 } from './files';
 import { appendLegs } from './plan';
 import type { Leg, Place, Plan } from './types';
@@ -125,6 +126,47 @@ describe('saying what was just added', () => {
   });
 });
 
+describe('numbered trains', () => {
+  const numbered: Leg = { ...train, transit: { ...train.transit!, trainNumber: '522' } };
+  const numberedPlan = appendLegs({ anchor: walk.start, legs: [] }, [walk, numbered]);
+
+  it('read "Train 522" after the line, before where they go', () => {
+    expect(rideText(numbered.transit!)).toBe('Train 522 to San Francisco');
+    expect(rideText({ headsign: null, trainNumber: '522' })).toBe('Train 522');
+    expect(rideText(train.transit!)).toBe('San Francisco');
+    expect(rideText({ headsign: null, trainNumber: null })).toBe('');
+    expect(legTitle(numbered)).toBe('Express train 522 to San Francisco');
+    expect(legTitle(train)).toBe('Express to San Francisco');
+    expect(addedText([walk, numbered])).toBe(
+      'Express train 522, Palo Alto Caltrain 7:43 AM → Millbrae Caltrain 8:04 AM',
+    );
+  });
+
+  it('have their number in the CSV and the calendar', () => {
+    const rows = planToCsv(numberedPlan).split('\r\n');
+    expect(rows[3]).toMatch(/^3,Transit,.*,Caltrain,Express,522,San Francisco,1 stop,/);
+    const ics = planToIcs(numberedPlan).split('\r\n');
+    expect(ics).toContain('SUMMARY:Express train 522 to San Francisco');
+  });
+
+  it('keep it in a saved plan, and a damaged one is refused', () => {
+    expect(parsePlanJson(planToJson(numberedPlan))).toEqual({ ok: true, plan: numberedPlan });
+    const damaged = (trainNumber: unknown) =>
+      parsePlanJson(
+        JSON.stringify({
+          format: 'incremental-routing-plan',
+          version: 1,
+          plan: { ...plan, legs: [walk, { ...train, transit: { ...train.transit, trainNumber } }] },
+        }),
+      );
+    expect(damaged(522)).toEqual({
+      ok: false,
+      reason: 'The plan is damaged: leg 2: incomplete transit details.',
+    });
+    expect(damaged(null).ok).toBe(false);
+  });
+});
+
 describe('hilly bike rides', () => {
   const bike: Leg = {
     ...walk,
@@ -157,17 +199,17 @@ describe('CSV export', () => {
     expect(csv.startsWith('﻿')).toBe(true);
     expect(lines).toHaveLength(4);
     expect(lines[0]).toBe(
-      'leg,mode,from,depart,to,arrive,duration_min,agency,route,headsign,notes,from_lat,from_lon,to_lat,to_lon',
+      'leg,mode,from,depart,to,arrive,duration_min,agency,route,train,headsign,notes,from_lat,from_lon,to_lat,to_lon',
     );
   });
 
   it('lists every leg in local time, quoting text that needs it', () => {
     expect(lines[1]).toBe(
-      '1,Walk,"Home, sweet ""home""",2026-10-12 07:30,Palo Alto Caltrain,2026-10-12 07:35,5.0,,,,' +
+      '1,Walk,"Home, sweet ""home""",2026-10-12 07:30,Palo Alto Caltrain,2026-10-12 07:35,5.0,,,,,' +
         '0.4 km; estimated,37.445280,-122.161670,37.443200,-122.164900',
     );
     expect(lines[2]).toMatch(/^2,Wait,Palo Alto Caltrain,2026-10-12 07:35,Palo Alto Caltrain,2026-10-12 07:43,8\.0,/);
-    expect(lines[3]).toMatch(/^3,Transit,.*,Caltrain,Express,San Francisco,1 stop,/);
+    expect(lines[3]).toMatch(/^3,Transit,.*,Caltrain,Express,,San Francisco,1 stop,/);
   });
 
   it('gives each duration to the minute, as its depart and arrive times show', () => {

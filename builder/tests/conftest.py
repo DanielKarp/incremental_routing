@@ -11,6 +11,9 @@ Delta (37.43, a parent station with one platform). Stops are ~1.1 km apart.
 Bus B2 (a second agency) leaves Delta's other platform for Echo, ~880 m east:
 - T_BUS 08:23 and T_BUS2 08:40 on weekdays.
 
+Trip short names: T_MORNING is train 101 and T_LATE "Trip 7"; T_SATURDAY's repeats its line's
+name (L1), and T_BUS has a bus's code (B2 0823).
+
 T_MORNING follows shape SH1 (a point every ~278 m); its stop_times give shape_dist_traveled
 except at Charlie, which must be matched geometrically.
 
@@ -51,13 +54,13 @@ L1,TR,L1,Line One,2,E31837,FFFFFF
 B2,BU,B2,Bus Two,3,,
 """,
     "trips.txt": """\
-route_id,service_id,trip_id,trip_headsign,direction_id,bikes_allowed,shape_id
-L1,WKDY,T_MORNING,Delta,0,1,SH1
-L1,WKDY,T_LATE,Charlie,0,1,
-L1,SAT,T_SATURDAY,Charlie,0,2,
-L1,SUN,T_SUNDAY,Bravo,0,,
-B2,WKDY,T_BUS,Echo,0,1,
-B2,WKDY,T_BUS2,Echo,0,1,
+route_id,service_id,trip_id,trip_headsign,direction_id,bikes_allowed,shape_id,trip_short_name
+L1,WKDY,T_MORNING,Delta,0,1,SH1,101
+L1,WKDY,T_LATE,Charlie,0,1,,Trip 7
+L1,SAT,T_SATURDAY,Charlie,0,2,,L1
+L1,SUN,T_SUNDAY,Bravo,0,,,
+B2,WKDY,T_BUS,Echo,0,1,,B2 0823
+B2,WKDY,T_BUS2,Echo,0,1,,
 """,
     "stop_times.txt": """\
 trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type,shape_dist_traveled

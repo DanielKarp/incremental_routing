@@ -107,6 +107,8 @@ export interface TripDetail {
   service_date: string;
   route: RouteInfo;
   headsign: string | null;
+  /** The train's number ("159" on Caltrain), for rail trips whose feed numbers them. */
+  train_number?: string | null;
   bikes_allowed: number | null;
   stops: TripStop[];
   /** The trip's path as [lon, lat] pairs, from the feed's shapes.txt. */

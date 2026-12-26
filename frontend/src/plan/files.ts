@@ -3,7 +3,7 @@
 import { formatDuration, formatLocalDateTime, formatTime } from '../time';
 import { hillNotes, hillProfile } from './hills';
 import { legDurationS, planStart, shownDurationS, withWaits } from './plan';
-import type { Leg, Place, Plan } from './types';
+import type { Leg, Place, Plan, TransitInfo } from './types';
 
 export const PLAN_FORMAT = 'incremental-routing-plan';
 export const PLAN_VERSION = 1;
@@ -21,10 +21,23 @@ export function placeName(place: Place): string {
   return place.name || `${place.lat.toFixed(5)}, ${place.lon.toFixed(5)}`;
 }
 
-/** "Express to San Francisco", "Walk to Office", "Wait at Millbrae". */
+/** "Train 159 to San Francisco", "Train 159", "San Francisco": a ride, after its line's badge. */
+export function rideText(ride: { headsign: string | null; trainNumber?: string | null }): string {
+  if (!ride.trainNumber) return ride.headsign ?? '';
+  const train = `Train ${ride.trainNumber}`;
+  return ride.headsign ? `${train} to ${ride.headsign}` : train;
+}
+
+/** "Local Weekday train 159", "Express": a ride's line, and its train when it's numbered. */
+function lineText(transit: TransitInfo): string {
+  const train = transit.trainNumber ? ` train ${transit.trainNumber}` : '';
+  return `${transit.routeName}${train}`;
+}
+
+/** "Local Weekday train 159 to San Francisco", "Walk to Office", "Wait at Millbrae". */
 export function legTitle(leg: Leg): string {
   if (leg.transit) {
-    return `${leg.transit.routeName} to ${leg.transit.headsign || placeName(leg.end.place)}`;
+    return `${lineText(leg.transit)} to ${leg.transit.headsign || placeName(leg.end.place)}`;
   }
   if (leg.mode === 'wait') return `Wait at ${placeName(leg.start.place)}`;
   return `${MODE_NAMES[leg.mode]} to ${placeName(leg.end.place)}`;
@@ -33,8 +46,8 @@ export function legTitle(leg: Leg): string {
 /**
  * What one add under Next leg put in the plan, from its legs: the ride, when there is one (the
  * walk to or from its stop comes with it), else the walk, bike ride or wait.
- * "Limited, Palo Alto Caltrain 9:10 AM → Millbrae 9:33 AM", "Wait 15 min at Millbrae, 9:33 AM →
- * 9:48 AM".
+ * "Limited train 417, Palo Alto Caltrain 9:10 AM → Millbrae 9:33 AM", "Wait 15 min at Millbrae,
+ * 9:33 AM → 9:48 AM".
  */
 export function addedText(legs: Leg[]): string {
   const leg = legs.find((l) => l.transit) ?? legs.find((l) => !l.auto);
@@ -44,7 +57,7 @@ export function addedText(legs: Leg[]): string {
     const minutes = formatDuration(shownDurationS(leg));
     return `Wait ${minutes} at ${placeName(leg.start.place)}, ${start} → ${end}`;
   }
-  const what = leg.transit ? leg.transit.routeName : MODE_NAMES[leg.mode];
+  const what = leg.transit ? lineText(leg.transit) : MODE_NAMES[leg.mode];
   return `${what}, ${placeName(leg.start.place)} ${start} → ${placeName(leg.end.place)} ${end}`;
 }
 
@@ -140,6 +153,7 @@ function transitProblem(t: unknown): string | null {
     !isStr(t.serviceDate) ||
     !isStr(t.routeName) ||
     !isStrOrNull(t.headsign) ||
+    !(t.trainNumber === undefined || isStr(t.trainNumber)) ||
     !isStrOrNull(t.color) ||
     !(t.textColor === undefined || isStrOrNull(t.textColor)) ||
     !(t.bikesAllowed === null || typeof t.bikesAllowed === 'boolean') ||
@@ -222,6 +236,7 @@ const CSV_HEADER = [
   'duration_min',
   'agency',
   'route',
+  'train',
   'headsign',
   'notes',
   'from_lat',
@@ -243,6 +258,7 @@ export function planToCsv(plan: Plan): string {
     (shownDurationS(leg) / 60).toFixed(1),
     text(leg.transit?.agency ?? ''),
     text(leg.transit?.routeName ?? ''),
+    text(leg.transit?.trainNumber ?? ''),
     text(leg.transit?.headsign ?? ''),
     text(legNotes(leg).join('; ')),
     leg.start.place.lat.toFixed(6),

@@ -111,8 +111,9 @@ interface Leg {
   end: Waypoint;
   auto?: boolean;                 // derived (waits), rebuilt on every change
   fixed?: 'start' | 'end';        // the end the leg was planned from
-  transit?: { tripId; serviceDate; routeName; headsign; agency; color; textColor;
-              bikesAllowed; stops: [...]; geometry? /* the ridden part of the shape */ };
+  transit?: { tripId; serviceDate; routeName; headsign; trainNumber?; agency; color;
+              textColor; bikesAllowed; stops: [...];
+              geometry? /* the ridden part of the shape */ };
   path?: { provider; distanceM; routedDurationS; geometry;
            elevation?: { intervalM; heightsM } /* bike routes */ };
 }
@@ -1159,6 +1160,17 @@ record of it.
     Transit's "Fremont BART") are stations of their own. Commute.org's shuttles are marked
     as rail in 511's feed, so they count as buses. The stations are worked out in the
     timetable's worker, once (a third of a second for the Bay Area's 15,000).
+30. **Train numbers.** A rail ride shows its train's number after the line's badge: "Limited
+    Train 409 to San Francisco" in the stop chooser's header, the itinerary and the summary,
+    "Limited train 409, Palo Alto … → Millbrae …" in the "Added:" line, "Limited train 409
+    to San Francisco" as the calendar event's title, and a `train` column in the CSV. The
+    number is the feed's `trip_short_name`, kept for every trip in the timetable (0.5% of its
+    size, gzipped). Only rail shows it: Caltrain and SMART number their trains there, while
+    Golden Gate Transit, SamTrans, SolTrans and WestCat fill it with codes riders rarely
+    see (253002). A leading "Trip" or "Train" is dropped (SMART's "Trip 13" is train 13),
+    and a name that repeats the line's (ACE's "ACE") isn't shown. Caltrain's trains on its
+    modified schedule days (the day after Thanksgiving, Christmas Eve) keep the feed's M
+    (M129). Plans saved before keep working, without numbers.
 
 **Risks:**
 

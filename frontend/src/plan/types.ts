@@ -38,6 +38,11 @@ export interface TransitInfo {
   serviceDate: string;
   routeName: string;
   headsign: string | null;
+  /**
+   * The train's number ("159" on Caltrain), for rail trips the feed numbers. Absent otherwise,
+   * and in plans saved before it existed.
+   */
+  trainNumber?: string;
   color: string | null;
   textColor: string | null;
   /** From GTFS bikes_allowed: true (1), false (2), null (no information). */

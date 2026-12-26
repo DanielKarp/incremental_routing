@@ -1,12 +1,12 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "built_at": "2026-11-23T00:00:00+00:00",
   "timetable": {
-    "file": "timetable-41fefc2ce34b.sqlite.gz",
-    "gzip_bytes": 6284,
-    "gzip_sha256": "41fefc2ce34b82cededf4fd21f0c5fda5205a6f98ff9d5e55a8439b94e3da61c",
+    "file": "timetable-ebb5bb87a57f.sqlite.gz",
+    "gzip_bytes": 6303,
+    "gzip_sha256": "ebb5bb87a57f0efc8e3fc0dffb1d731321a0a0e5831cee8b41c08e741741f394",
     "sqlite_bytes": 118784,
-    "sqlite_sha256": "28d37e789fbb3ea9268dc399a1572c586c7c07f1eaee13b75a7e5de516ba798e"
+    "sqlite_sha256": "18d437b5abaa3b8bf420bf40e546d2624450cdf0471a852ace1ddd1d5cc5a699"
   },
   "default_timezone": "America/Los_Angeles",
   "timezones": [

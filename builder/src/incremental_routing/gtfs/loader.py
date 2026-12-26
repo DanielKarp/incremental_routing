@@ -22,7 +22,7 @@ log = logging.getLogger(__name__)
 
 # Bump when the tables change; ir-build-data --from-db then asks for a rebuild instead of failing
 # obscurely.
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 SCHEMA = """
 CREATE TABLE meta (
@@ -62,6 +62,7 @@ CREATE TABLE trips (
     route_id TEXT NOT NULL,
     service_id TEXT NOT NULL,
     headsign TEXT,
+    short_name TEXT,
     direction_id INTEGER,
     bikes_allowed INTEGER,
     shape_id TEXT,
@@ -212,7 +213,7 @@ def load_feed(conn: sqlite3.Connection, feed_id: str, zip_path: Path) -> None:
             ),
         )
         conn.executemany(
-            "INSERT INTO trips VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL)",
+            "INSERT INTO trips VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL)",
             (
                 (
                     p(r["trip_id"]),
@@ -220,6 +221,7 @@ def load_feed(conn: sqlite3.Connection, feed_id: str, zip_path: Path) -> None:
                     p(r["route_id"]),
                     p(r["service_id"]),
                     r.get("trip_headsign") or None,
+                    r.get("trip_short_name") or None,
                     _int(r.get("direction_id")),
                     _int(r.get("bikes_allowed")),
                     p_or_none(r.get("shape_id")),

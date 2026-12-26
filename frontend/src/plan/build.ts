@@ -238,6 +238,7 @@ export function transitLeg(trip: TripDetail, boardSeq: number, alightSeq: number
       serviceDate: trip.service_date,
       routeName: routeLabel(trip.route),
       headsign: trip.headsign,
+      ...(trip.train_number && { trainNumber: trip.train_number }),
       color: trip.route.color,
       textColor: trip.route.text_color,
       bikesAllowed: trip.bikes_allowed === 1 ? true : trip.bikes_allowed === 2 ? false : null,

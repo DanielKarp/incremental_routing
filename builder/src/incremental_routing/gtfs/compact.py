@@ -71,11 +71,11 @@ ROUND_TRIPS = (
     ),
     (
         "trips",
-        "SELECT t.trip_id, t.feed_id, r.route_id, t.service_id, t.headsign, t.direction_id,"
-        " t.bikes_allowed, t.shape_id, t.first_seq, t.last_seq"
+        "SELECT t.trip_id, t.feed_id, r.route_id, t.service_id, t.headsign, t.short_name,"
+        " t.direction_id, t.bikes_allowed, t.shape_id, t.first_seq, t.last_seq"
         " FROM trips t LEFT JOIN routes r ON r.route_id = t.route_id ORDER BY t.trip_id",
-        "SELECT t.trip_id, f.feed_id, r.route_id, v.service_id, t.headsign, t.direction_id,"
-        " t.bikes_allowed, h.shape_id, pa.first_seq, pa.last_seq"
+        "SELECT t.trip_id, f.feed_id, r.route_id, v.service_id, t.headsign, t.short_name,"
+        " t.direction_id, t.bikes_allowed, h.shape_id, pa.first_seq, pa.last_seq"
         " FROM trips t JOIN feeds f ON f.id = t.feed LEFT JOIN routes r ON r.id = t.route"
         " JOIN services v ON v.id = t.service JOIN patterns p ON p.id = t.pattern"
         " JOIN paths pa ON pa.id = p.path LEFT JOIN shapes h ON h.id = pa.shape"
@@ -273,10 +273,10 @@ def _copy(src: sqlite3.Connection, out: sqlite3.Connection) -> CompactStats:
     }
     # In trip_id order, which packs better than the feed's order and shows in no response.
     trips = src.execute(
-        "SELECT trip_id, feed_id, route_id, service_id, headsign, direction_id, bikes_allowed,"
-        " shape_id FROM trips ORDER BY trip_id"
+        "SELECT trip_id, feed_id, route_id, service_id, headsign, short_name, direction_id,"
+        " bikes_allowed, shape_id FROM trips ORDER BY trip_id"
     ).fetchall()
-    trip_shape = {t[0]: shape.get(t[7]) for t in trips}
+    trip_shape = {t[0]: shape.get(t[8]) for t in trips}
 
     # Paths, keyed by (shape, stops), and patterns, by (path, times); each numbered from 1 in
     # the order first seen.
@@ -372,17 +372,18 @@ def _copy(src: sqlite3.Connection, out: sqlite3.Connection) -> CompactStats:
     ]
     out.executemany("INSERT INTO pattern_times VALUES (?, ?, ?, ?)", pattern_times)
     out.executemany(
-        "INSERT INTO trips VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO trips VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             (n, trip_id, feed[feed_id], route.get(route_id), service[service_id])
             + started[trip_id]
-            + (headsign, direction_id, bikes_allowed)
+            + (headsign, short_name, direction_id, bikes_allowed)
             for n, (
                 trip_id,
                 feed_id,
                 route_id,
                 service_id,
                 headsign,
+                short_name,
                 direction_id,
                 bikes_allowed,
                 _,

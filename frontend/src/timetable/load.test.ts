@@ -35,10 +35,10 @@ describe('fetchManifest', () => {
   });
 
   it("won't read a timetable laid out for another version of the app", async () => {
-    const newer = { ...manifest, schema_version: 2 };
+    const newer = { ...manifest, schema_version: 3 };
     const get = (async () => Response.json(newer)) as typeof fetch;
     await expect(fetchManifest(BASE_URL, { fetch: get })).rejects.toThrow(
-      "a layout this version of the app doesn't read (version 2, not 1)",
+      "a layout this version of the app doesn't read (version 3, not 2)",
     );
   });
 });
@@ -128,6 +128,6 @@ describe('openTimetable', () => {
     db.exec('PRAGMA user_version = 7');
     const bytes = db.export();
     db.close();
-    expect(() => openTimetable(sql, bytes, manifest)).toThrow('(version 7, not 1)');
+    expect(() => openTimetable(sql, bytes, manifest)).toThrow('(version 7, not 2)');
   });
 });

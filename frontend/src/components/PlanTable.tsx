@@ -1,4 +1,4 @@
-import { MODE_NAMES, legNotes, placeName } from '../plan/files';
+import { MODE_NAMES, legNotes, placeName, rideText } from '../plan/files';
 import { modeTotals, planEnd, planStart, shownDurationS } from '../plan/plan';
 import type { Leg, Plan, PlanIssue } from '../plan/types';
 import { clockDurationS, formatDate, formatDuration, formatTimeOnDay } from '../time';
@@ -77,7 +77,7 @@ export function PlanTable({ plan, issues }: Props) {
                       color={leg.transit.color}
                       textColor={leg.transit.textColor}
                     />{' '}
-                    {leg.transit.headsign}
+                    {rideText(leg.transit)}
                     {' · '}
                   </>
                 )}

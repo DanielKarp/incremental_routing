@@ -70,6 +70,8 @@ function ask(t: Timetable, { path, params: p }: Exchange): unknown {
 function expectSameTrip(actual: TripDetail, server: TripDetail) {
   const withoutShape = (t: TripDetail) => ({
     ...t,
+    // Added since: the server didn't give train numbers (timetable.test.ts checks them).
+    train_number: undefined,
     shape: null,
     stops: t.stops.map((s) => ({ ...s, shape_index: null })),
   });

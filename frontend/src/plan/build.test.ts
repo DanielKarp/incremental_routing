@@ -83,6 +83,14 @@ describe('transitLeg', () => {
   it('rejects riding backwards', () => {
     expect(() => transitLeg(trip, 3, 1)).toThrow();
   });
+
+  it("keeps the train's number, when it has one", () => {
+    expect(transitLeg({ ...trip, train_number: '159' }, 1, 3).transit?.trainNumber).toBe('159');
+    expect(transitLeg({ ...trip, train_number: null }, 1, 3).transit).not.toHaveProperty(
+      'trainNumber',
+    );
+    expect(transitLeg(trip, 1, 3).transit).not.toHaveProperty('trainNumber');
+  });
 });
 
 describe('boardingLegs: planning forwards (decision 1: leave immediately)', () => {

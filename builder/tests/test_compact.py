@@ -112,6 +112,18 @@ def test_trips_that_run_alike_share_a_pattern(compact_db):
     assert rows(compact_db, "SELECT COUNT(*) FROM paths") == [(5,)]
 
 
+def test_trips_keep_their_short_names(compact_db):
+    # As trips.txt gives them; which ones the app shows as train numbers is its choice.
+    assert dict(rows(compact_db, "SELECT trip_id, short_name FROM trips")) == {
+        "tr:T_MORNING": "101",
+        "tr:T_LATE": "Trip 7",
+        "tr:T_SATURDAY": "L1",
+        "tr:T_SUNDAY": None,
+        "tr:T_BUS": "B2 0823",
+        "tr:T_BUS2": None,
+    }
+
+
 def test_trips_whose_stops_are_numbered_differently_get_patterns_of_their_own(tmp_path):
     files = dict(FEED_FILES)
     files["stop_times.txt"] = files["stop_times.txt"].replace(

@@ -5,7 +5,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CallQuery, LatLon, TransitCall } from '../api';
 import { openFixture } from './fixtures/fixture';
-import type { Timetable } from './timetable';
+import { type Timetable, trainNumber } from './timetable';
 
 const ALPHA = { lat: 37.4, lon: -122.1 };
 const BRAVO = { lat: 37.41, lon: -122.1 };
@@ -306,6 +306,43 @@ describe('trips', () => {
     expect(() => timetable.trip('tr:T_MORNING', '2026-1-2')).toThrow(
       expect.objectContaining({ status: 422 }),
     );
+  });
+
+  it('have train numbers on rail, as riders see them', () => {
+    const number = (tripId: string, date = '2026-10-12') =>
+      timetable.trip(tripId, date).train_number;
+    expect(number('tr:T_MORNING')).toBe('101');
+    expect(number('tr:T_LATE')).toBe('7'); // "Trip 7"
+    expect(number('tr:T_SATURDAY', '2026-10-17')).toBeNull(); // "L1", the line's own name
+    expect(number('tr:T_SUNDAY', '2026-10-18')).toBeNull(); // none given
+    expect(number('tr:T_BUS')).toBeNull(); // a bus's code
+  });
+
+  it('take train numbers as the feed gives them, but for a leading "Trip" or "Train"', () => {
+    const route = {
+      route_id: 'x',
+      short_name: 'ACE',
+      long_name: 'Altamont Corridor Express',
+      route_type: 2,
+      color: null,
+      text_color: null,
+      agency: 'Altamont Corridor Express',
+    };
+    expect(trainNumber('M129', route)).toBe('M129');
+    expect(trainNumber('Trip 13', route)).toBe('13');
+    expect(trainNumber(' train  4 ', route)).toBe('4');
+    expect(trainNumber('ACE', route)).toBeNull();
+    expect(trainNumber('Altamont Corridor Express', route)).toBeNull();
+    expect(trainNumber('Trip', route)).toBe('Trip');
+    expect(trainNumber('', route)).toBeNull();
+    expect(trainNumber(null, route)).toBeNull();
+    // BART's subway is rail too; light rail, ferries and buses aren't.
+    expect(trainNumber('101', { ...route, route_type: 1 })).toBe('101');
+    expect(trainNumber('101', { ...route, route_type: 0 })).toBeNull();
+    expect(trainNumber('101', { ...route, route_type: 4 })).toBeNull();
+    expect(trainNumber('101', { ...route, route_type: 3 })).toBeNull();
+    // Typed as rail, but shuttle buses.
+    expect(trainNumber('101', { ...route, agency: 'Commute.org Shuttles' })).toBeNull();
   });
 
   it('have their shape, with each stop at its point on it', () => {

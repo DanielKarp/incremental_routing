@@ -113,7 +113,9 @@ north to Milpitas and back south to the airport](docs/screenshots/trip-5-the-lon
      or bike ride to or from the stop, and any wait, are added for you. If that walk or ride
      would miss the trip, the list of stops says so, with a button for the line's next trip
      you can make (*Take the 9:55 AM instead*). *← Lines* stays at the top while you scroll
-     the stops; it, or Escape, goes back to the list as you left it.
+     the stops; it, or Escape, goes back to the list as you left it. Trains the feed numbers
+     (Caltrain's, SMART's) show their number there and wherever the ride appears, in the
+     itinerary, the summary and the exports: *Limited* Train 409 to San Francisco.
 
      ![Choosing where to get off the 38R: the stops with their times under Next leg, and the
      trip with its stops on the map](docs/screenshots/stop-chooser.jpg)

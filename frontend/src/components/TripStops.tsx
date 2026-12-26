@@ -1,6 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { TransitCall, TripDetail } from '../api';
 import { type MissedTrip, routeLabel, stopChoices } from '../plan/build';
+import { rideText } from '../plan/files';
 import type { TransferNote } from '../plan/transfers';
 import type { Direction } from '../plan/types';
 import { bringIntoView, bringTopIntoView } from '../scroll';
@@ -111,7 +112,8 @@ export function TripStops(props: Props) {
               color={trip.route.color}
               textColor={trip.route.text_color}
             />{' '}
-            {trip.headsign} {trip.bikes_allowed === 2 && <NoBikesBadge />}
+            {rideText({ headsign: trip.headsign, trainNumber: trip.train_number })}{' '}
+            {trip.bikes_allowed === 2 && <NoBikesBadge />}
           </span>
         </div>
         <p className="muted">

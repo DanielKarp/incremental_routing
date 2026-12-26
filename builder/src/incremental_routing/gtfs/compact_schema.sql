@@ -42,7 +42,7 @@
 -- 12 hours local time (see timeutil.py), and may pass 86400 for trips running past midnight.
 --
 -- The version below is bumped whenever the tables change; the manifest carries it too.
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;
 
 -- built_at (ISO 8601, UTC) and shape_tolerance_m.
 CREATE TABLE meta (
@@ -195,6 +195,7 @@ CREATE TABLE pattern_times (
 
 -- start: the trip's first departure (that of its first stop with a time), 0 if it has none.
 -- route is NULL for a route routes.txt lacks (the server then never offers the trip).
+-- short_name: trips.txt's trip_short_name, such as a train number ("159" on Caltrain).
 CREATE TABLE trips (
     id INTEGER PRIMARY KEY,
     trip_id TEXT NOT NULL,
@@ -204,6 +205,7 @@ CREATE TABLE trips (
     pattern INTEGER NOT NULL REFERENCES patterns (id),
     start INTEGER NOT NULL,
     headsign TEXT,
+    short_name TEXT,
     direction_id INTEGER,
     bikes_allowed INTEGER
 );
