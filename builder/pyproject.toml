@@ -1,7 +1,7 @@
 [project]
 name = "incremental-routing"
 version = "0.1.0"
-description = "Builds the transit timetable for Incremental Routing, a leg-by-leg trip planner"
+description = "Builds the transit timetable for Incremental Router, a leg-by-leg trip planner"
 requires-python = ">=3.11"
 license = "MIT"
 dependencies = [

@@ -1,6 +1,6 @@
 # Deploying and developing
 
-How to run your own copy of Incremental Routing on a web host, with this repository's own
+How to run your own copy of Incremental Router on a web host, with this repository's own
 GitHub Pages setup as the example, and how to work on it on your own machine.
 [README.md](README.md) describes what the app does and how it works.
 

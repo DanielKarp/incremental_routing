@@ -1045,7 +1045,7 @@ export function App() {
         <aside className={needsStart ? 'sidebar waiting' : 'sidebar'} inert={needsStart}>
           <div className="sidebar-head">
             <header className="panel-header">
-              <h1>Incremental Routing</h1>
+              <h1>Incremental Router</h1>
               <button type="button" className="link" onClick={() => fileInput.current?.click()}>
                 Open plan…
               </button>

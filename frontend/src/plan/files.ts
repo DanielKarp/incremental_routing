@@ -101,7 +101,7 @@ export function parsePlanJson(text: string): ParseResult {
     return { ok: false, reason: 'That file is not JSON.' };
   }
   if (!isObject(data) || data.format !== PLAN_FORMAT) {
-    return { ok: false, reason: 'That file is not an Incremental Routing plan.' };
+    return { ok: false, reason: 'That file is not an Incremental Router plan.' };
   }
   if (data.version !== PLAN_VERSION) {
     return { ok: false, reason: `Unsupported plan file version: ${String(data.version)}.` };
@@ -288,7 +288,7 @@ export function planToIcs(plan: Plan, now: Date = new Date()): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Incremental Routing//Trip planner//EN',
+    'PRODID:-//Incremental Router//Trip planner//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
   ];
