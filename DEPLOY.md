@@ -19,14 +19,18 @@ cd ../frontend && npm ci && npm run build   # the site, into frontend/dist
 ```
 
 Then upload everything in `frontend/dist`: `index.html`, `assets/`, `data/` (`manifest.json`
-and the timetable, `timetable-<hash>.sqlite.gz`) and `_headers`. The largest file is the
+and the timetable, `timetable-<hash>.sqlite.gz`), the app's manifest and icons
+(`manifest.webmanifest`, `icon.svg`, `icon-*.png`) and `_headers`. The largest file is the
 timetable, at about 9 MB.
 
 **What the host has to get right:**
 
+- **HTTPS.** Browsers only offer to install the site as an app over HTTPS. All the hosts
+  below serve it.
 - **Caching.** `data/manifest.json` names the current timetable, so browsers must check it on
-  every visit (`Cache-Control: no-cache`). Every other file has a hash in its name and can be
-  kept for good (`Cache-Control: public, max-age=31536000, immutable`). `_headers` sets this
+  every visit (`Cache-Control: no-cache`). The timetable and the files in `assets/` have a hash
+  in their names and can be kept for good (`Cache-Control: public, max-age=31536000,
+  immutable`); the rest, such as `index.html` and the icons, are checked. `_headers` sets this
   for hosts that read it, such as Cloudflare and Netlify. Elsewhere, set the same headers in
   the host's own settings. A host that can't set headers, such as GitHub Pages, works too.
   Browsers then keep the manifest for as long as the host's default (10 minutes on GitHub

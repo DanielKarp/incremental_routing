@@ -4,7 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Incremental Routing</title>
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="%BASE_URL%icon.svg" type="image/svg+xml" />
+    <!-- Installing the site as an app (on Android, Chrome's menu: Install app). -->
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <!-- The phone's status bar, in the colour of the page under it. -->
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#15181e" media="(prefers-color-scheme: dark)" />
   </head>
   <body>
     <div id="root"></div>

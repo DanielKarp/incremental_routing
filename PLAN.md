@@ -1171,6 +1171,17 @@ record of it.
     and a name that repeats the line's (ACE's "ACE") isn't shown. Caltrain's trains on its
     modified schedule days (the day after Thanksgiving, Christmas Eve) keep the feed's M
     (M129). Plans saved before keep working, without numbers.
+31. **Installing as an app.** The site has a web app manifest (`manifest.webmanifest`), so
+    Chrome on Android offers to install it from its menu. The app is called *Incremental
+    Router* and opens without the browser's address bar; the status bar takes the page's
+    colour (white, or the dark theme's). Its icon, `icon.svg`, is legs joined end to end on
+    the dark theme's background, from a red start dot to an end ring close beside it, in the
+    walk, bike and transit colours and BART's. It is the tab's icon too. The PNGs are
+    renders of it at 192 and 512 px, and a 512 px maskable one with the drawing inside the
+    middle 80% that Android's circles and squircles keep. There's no service worker: Chrome
+    no longer needs one to install from its menu (since version 108 on Android), and the app
+    needs a connection to open, as the site does, with the timetable kept in the browser's
+    usual cache.
 
 **Risks:**
 

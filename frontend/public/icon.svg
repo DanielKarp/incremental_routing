@@ -1,0 +1,18 @@
+<!-- Incremental Router's icon: legs joined end to end, from the start (the red dot) to the end (the ring), in the colours of walk, bike and transit legs and of BART's lines. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<rect width="512" height="512" fill="#15181e"/>
+<line x1="168.3" y1="212.9" x2="345.7" y2="383.6" stroke="#ff9933" stroke-width="28.3" stroke-linecap="round"/>
+<line x1="380.4" y1="417.0" x2="420.3" y2="204.0" stroke="#339933" stroke-width="28.3" stroke-linecap="round"/>
+<line x1="429.1" y1="156.7" x2="193.3" y2="111.6" stroke="#ff0000" stroke-width="28.3" stroke-linecap="round"/>
+<line x1="146.0" y1="102.5" x2="72.1" y2="257.6" stroke="#ffff33" stroke-width="28.3" stroke-linecap="round"/>
+<line x1="51.4" y1="301.1" x2="216.5" y2="429.7" stroke="#16a34a" stroke-width="28.3" stroke-linecap="round"/>
+<line x1="254.5" y1="459.3" x2="262.8" y2="203.7" stroke="#2563eb" stroke-width="28.3" stroke-linecap="round"/>
+<polygon points="380.4,417.0 301.3,400.1 360.4,338.6" fill="#ff9933" stroke="#15181e" stroke-width="9.9" stroke-linejoin="round" paint-order="stroke"/>
+<polygon points="429.1,156.7 458.4,232.2 374.6,216.5" fill="#339933" stroke="#15181e" stroke-width="9.9" stroke-linejoin="round" paint-order="stroke"/>
+<polygon points="146.0,102.5 221.6,73.6 205.6,157.4" fill="#ff0000" stroke="#15181e" stroke-width="9.9" stroke-linejoin="round" paint-order="stroke"/>
+<polygon points="51.4,301.1 42.5,220.6 119.5,257.3" fill="#ffff33" stroke="#15181e" stroke-width="9.9" stroke-linejoin="round" paint-order="stroke"/>
+<polygon points="254.5,459.3 174.0,450.6 226.4,383.3" fill="#16a34a" stroke="#15181e" stroke-width="9.9" stroke-linejoin="round" paint-order="stroke"/>
+<polygon points="264.3,155.5 304.7,225.7 219.4,222.9" fill="#2563eb" stroke="#15181e" stroke-width="9.9" stroke-linejoin="round" paint-order="stroke"/>
+<circle cx="168.3" cy="212.9" r="35.3" fill="#d1495b" stroke="#ffffff" stroke-width="12.7"/>
+<circle cx="264.3" cy="155.5" r="37.1" fill="none" stroke="#ffffff" stroke-width="15.5"/>
+</svg>
