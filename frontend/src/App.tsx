@@ -37,6 +37,7 @@ import { TimetableStatus, useTimetableStatus } from './components/TimetableStatu
 import { UndoBar } from './components/UndoBar';
 import { lastUpdated, uncoveredOn } from './coverage';
 import { DoubleClicks } from './doubleClicks';
+import { type Located, accuracyNote, canLocate, locate } from './geolocation';
 import { isTypingIn, isUndoKey } from './keys';
 import { filterLines } from './lineFilter';
 import { type LinePreview, lineCall, linePreviews } from './linePreviews';
@@ -57,6 +58,7 @@ import {
   pinName,
   placeAsNamed,
   previewLine,
+  stationAt,
   stationPlace,
   stopChoices,
   stopPlace,
@@ -231,6 +233,9 @@ export function App() {
   // once you've chosen to pick the place on the map, a banner over it says so. Either way the
   // rest of the app waits.
   const [pickingStart, setPickingStart] = useState(false);
+  // Waiting for the browser to say where you are, for "Use my location", and its answer.
+  const [locating, setLocating] = useState(false);
+  const [located, setLocated] = useState<Located | null>(null);
   // A picture of the map for the summary and print: undefined while drawing, null if none.
   const [mapImage, setMapImage] = useState<string | null | undefined>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -508,6 +513,7 @@ export function App() {
     const previous = step.plan;
     clearMessages();
     setHistory((h) => h.slice(0, at));
+    anchorRequest.current++; // Names, or your location, on their way for the start before.
     setCommitted(previous.legs.length ? previous : null);
     // The start point may differ (after undoing an import, a rename or a move), so restore it
     // too. Its time as well, unless that has changed since by itself (see undoesTime).
@@ -642,15 +648,71 @@ export function App() {
     resetBuilder();
   }
 
-  async function chooseAnchor(point: LatLon) {
+  /**
+   * Start where you are (or move the start there, before the first leg): at the station you're
+   * at, if there's one within SAME_PLACE_M (see stationAt), else at your spot, named as a click
+   * there would be. Undo puts the start back.
+   */
+  async function startHere() {
+    if (committed || busy || locating) return;
+    clearMessages();
+    setAlert(null);
+    // Nothing waits meanwhile: the browser can take a while, and if the start is chosen on the
+    // map (or anything else moves it) before it answers, the answer isn't wanted.
+    const asked = anchorRequest.current;
+    setLocating(true);
+    try {
+      const here = await locate();
+      if (asked === anchorRequest.current) setLocated(here);
+    } catch (e) {
+      if (asked === anchorRequest.current) setAlert({ text: (e as Error).message, tone: 'error' });
+    } finally {
+      setLocating(false);
+    }
+  }
+
+  // Where you are, acted on at the next render, with the plan as it is by then.
+  useEffect(() => {
+    if (!located) return;
+    setLocated(null);
+    if (committed) return;
+    remember('move start');
+    setPickingStart(false);
+    mapRef.current?.showPoint(located);
+    void chooseAnchor(located, { snap: true });
+    const note = accuracyNote(located.accuracyM);
+    if (note) setAlert({ text: note, tone: 'notice' });
+  });
+
+  /** The stations, as the map has them, or from the timetable (which keeps them once found). */
+  async function knownStations(): Promise<Station[]> {
+    if (network) return network.stations;
+    try {
+      const found = await api.network();
+      setNetwork(found);
+      return found.stations;
+    } catch {
+      return []; // Without the timetable there's no station to start at.
+    }
+  }
+
+  async function chooseAnchor(point: LatLon, { snap = false } = {}) {
     // Nudged, it keeps a name you gave it; otherwise it's named after a stop nearby.
     const nudged = nudgedPlace(anchorPlace, point);
     const provisional: Place = nudged ?? { ...point, name: pinName(point) };
+    const request = ++anchorRequest.current;
     setAnchorPlace(provisional);
     setMovingAnchor(false);
     resetBuilder();
     if (nudged) return;
-    const request = ++anchorRequest.current;
+    // From your location, at a station: the start is the station, as if it were clicked.
+    const station = snap ? stationAt(await knownStations(), point) : null;
+    if (station) {
+      if (request === anchorRequest.current) {
+        setAnchorPlace((current) => (current === provisional ? stationPlace(station) : current));
+      }
+      return;
+    }
     const nearest = await nearestStop(point);
     // Name it after a nearby stop, unless it has been renamed or moved, or legs added, meanwhile.
     if (nearest && request === anchorRequest.current) {
@@ -1031,6 +1093,13 @@ export function App() {
       }}
       onMove={() => setMovingAnchor(true)}
       onCancelMove={() => setMovingAnchor(false)}
+      onUseLocation={canLocate() ? () => void startHere() : undefined}
+      locating={locating}
+      onNow={() => {
+        setTimeInput(nowLocalInput());
+        clearMessages();
+        resetBuilder();
+      }}
     />
   );
   // Side by side, each pane is a labelled region; as tabs, a tab panel.
@@ -1277,6 +1346,12 @@ export function App() {
             clearMessages();
           }}
           onChooseOnMap={() => setPickingStart(true)}
+          onUseLocation={canLocate() ? () => void startHere() : undefined}
+          locating={locating}
+          onNow={() => {
+            setTimeInput(nowLocalInput());
+            clearMessages();
+          }}
           onOpenPlan={() => fileInput.current?.click()}
           undoText={history.length ? undoText(history) : null}
           onUndo={() => undo()}

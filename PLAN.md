@@ -1183,6 +1183,21 @@ record of it.
     service worker: Chrome no longer needs one to install from its menu (since version 108 on
     Android), and the app needs a connection to open, as the site does, with the timetable
     kept in the browser's usual cache.
+32. **Starting where you are, and now.** The start dialog and *Plan from* (before the first
+    leg) have *Use my location*, where the browser can tell (`navigator.geolocation`, on HTTPS
+    and on localhost), and *Now* beside the date and time, for the current minute. Your
+    location is a precise fix (`enableHighAccuracy`), one up to 10 s old at most: older, on a
+    train, it could be a station back. Within 75 m of a rail, ferry or light rail station, the
+    start is that station, as if you had clicked it (decision 29); bus stops don't count, as
+    there's one that near almost anywhere in a city. Otherwise it is your spot, named as a
+    click there would be ("Near Mowry Av & Fremont Blvd", or its coordinates). The map eases
+    to it at zoom 15 or closer. It is one undo step, *Move start*. A fix only known to within
+    more than 100 m says so ("Your location is only known to within 500 m: move the start if
+    it's off."), and when it can't be had the app says why (in the dialog, or at the top of
+    the sidebar): not allowed, with where to allow it; unavailable; or no answer within 20 s.
+    The app stays usable while the browser looks, and if the start is chosen on the map
+    meanwhile, the answer is dropped. The start is named like a click rather than "Current
+    location", which a saved plan couldn't place later.
 
 **Risks:**
 

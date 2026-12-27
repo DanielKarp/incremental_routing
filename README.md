@@ -70,11 +70,15 @@ north to Milpitas and back south to the airport](docs/screenshots/trip-5-the-lon
 ## Using it
 
 1. **Plan from a point.** The app first asks for the start date, time and location: set the
-   date and time, choose *Choose location on the map* and click the map (or open a saved
-   plan). It can be where you
-   set off, where you need to be, or anywhere in between. Give it a name such as "Home". Until
-   you add the first leg you can drag its pin, or click the map and choose *Move the start
-   here*; *Undo* puts it back.
+   date and time (*Now* for the current minute), then choose *Choose location on the map* and
+   click the map, or *Use my location* to start where you are (or open a saved plan). It can
+   be where you set off, where you need to be, or anywhere in between. Give it a name such as
+   "Home". Until you add the first leg you can drag its pin, click the map and choose *Move
+   the start here*, or choose *Use my location* under *Plan from*; *Undo* puts it back.
+
+   Your location starts the trip at the rail, ferry or light rail station you're at, if
+   you're within 75 m of one, and otherwise at the spot, named after a stop nearby as a click
+   there would be. The browser asks first whether the site may see your location.
 
    While you choose (and after *Move*), the map shows the stations you can start from, with
    the rail and ferry lines faintly between them: rail and ferry stations from the whole Bay,

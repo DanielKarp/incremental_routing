@@ -6,12 +6,19 @@ import { StartPrompt } from './StartPrompt';
 const nothing = () => {};
 
 describe('the start dialog', () => {
-  const render = (timeInput: string, undoText: string | null = null, message?: string) =>
+  const render = (
+    timeInput: string,
+    undoText: string | null = null,
+    message?: string,
+    location: { onUseLocation?: () => void; locating?: boolean } = {},
+  ) =>
     renderToStaticMarkup(
       <StartPrompt
         timeInput={timeInput}
         onTime={nothing}
         onChooseOnMap={nothing}
+        onNow={nothing}
+        {...location}
         onOpenPlan={nothing}
         undoText={undoText}
         onUndo={nothing}
@@ -30,6 +37,21 @@ describe('the start dialog', () => {
     expect(html).toContain('<button type="button">Choose location on the map</button>');
     expect(html).toContain('open a saved plan…');
     expect(html).not.toContain('Undo');
+  });
+
+  it('offers the current time, and your location where the browser can tell it', () => {
+    const html = render('2026-12-19T10:30');
+    expect(html).toContain('<button type="button" class="secondary">Now</button>');
+    expect(html).not.toContain('Use my location');
+    const located = render('2026-12-19T10:30', null, undefined, { onUseLocation: nothing });
+    expect(located).toContain('<button type="button" class="secondary">Use my location</button>');
+    const finding = render('2026-12-19T10:30', null, undefined, {
+      onUseLocation: nothing,
+      locating: true,
+    });
+    expect(finding).toContain('disabled="">Finding you…</button>');
+    const far = render('1926-12-19T10:30', null, undefined, { onUseLocation: nothing });
+    expect(far).toContain('disabled="">Use my location</button>');
   });
 
   it("won't go on to the map with a time far from today, and says why", () => {

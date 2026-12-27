@@ -26,6 +26,12 @@ interface Props {
   onTime: (value: string) => void;
   onMove: () => void;
   onCancelMove: () => void;
+  /** Move the start to where you are; absent when the browser can't tell. */
+  onUseLocation?: () => void;
+  /** Waiting for the browser to say where you are. */
+  locating?: boolean;
+  /** Set the time to now. */
+  onNow: () => void;
 }
 
 /** The point in space and time that the plan grows from, forwards or backwards. */
@@ -76,6 +82,19 @@ export function StartSection(props: Props) {
                 >
                   {moving ? 'Cancel' : 'Move'}
                 </button>
+                {props.onUseLocation && !moving && (
+                  <>
+                    {' · '}
+                    <button
+                      type="button"
+                      className="link"
+                      disabled={props.busy || props.locating}
+                      onClick={props.onUseLocation}
+                    >
+                      {props.locating ? 'Finding you…' : 'Use my location'}
+                    </button>
+                  </>
+                )}
               </>
             )}
           </p>
@@ -86,17 +105,24 @@ export function StartSection(props: Props) {
           anywhere in between.
         </p>
       )}
-      <label className="field">
-        Time
-        <input
-          type="datetime-local"
-          value={timeInput}
-          disabled={locked}
-          onChange={(e) => onTime(e.target.value)}
-          onFocus={() => setTyping(true)}
-          onBlur={() => setTyping(false)}
-        />
-      </label>
+      <div className="row align-end">
+        <label className="field grow">
+          Time
+          <input
+            type="datetime-local"
+            value={timeInput}
+            disabled={locked}
+            onChange={(e) => onTime(e.target.value)}
+            onFocus={() => setTyping(true)}
+            onBlur={() => setTyping(false)}
+          />
+        </label>
+        {!locked && (
+          <button type="button" className="secondary" onClick={props.onNow}>
+            Now
+          </button>
+        )}
+      </div>
       {!locked && !typing && timeInput && !isPlausibleInput(timeInput) && (
         <p className="hint">Choose a date within {PLAUSIBLE_YEARS} years of today.</p>
       )}

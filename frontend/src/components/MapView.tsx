@@ -38,6 +38,8 @@ maplibregl.setWorkerUrl(workerUrl);
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 const BAY_AREA: [number, number] = [-122.05, 37.5];
 const ACCENT = '#2563eb';
+// How far in showPoint goes, at least: streets and stops, with the stations' buttons.
+const POINT_ZOOM = 15;
 const PENDING = '#7c3aed';
 const START = '#d1495b';
 const END = '#15803d';
@@ -101,6 +103,8 @@ export interface MapHandle {
   saveView(): SavedView | null;
   /** Eases back to a saved view, unless you've moved the map yourself since it was saved. */
   restoreView(view: SavedView): void;
+  /** Eases to a point, such as your location, close enough in to see the streets around it. */
+  showPoint(point: { lat: number; lon: number }): void;
 }
 
 interface Props {
@@ -414,6 +418,11 @@ export function MapView(props: Props) {
       restoreView({ camera, moves }) {
         const m = map.current;
         if (m && moves === userMoves.current) m.easeTo({ ...camera, duration: 500 });
+      },
+      showPoint({ lat, lon }) {
+        const m = map.current;
+        if (!m) return;
+        m.easeTo({ center: [lon, lat], zoom: Math.max(m.getZoom(), POINT_ZOOM), duration: 800 });
       },
     }),
     [legs],

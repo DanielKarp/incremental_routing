@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { NearbyStop, RouteResult, TransitCall, TripDetail, TripStop } from '../api';
+import type { NearbyStop, RouteResult, Station, TransitCall, TripDetail, TripStop } from '../api';
 import {
   alightingLegs,
   boardingLegs,
@@ -15,6 +15,7 @@ import {
   pinName,
   placeAsNamed,
   previewLine,
+  stationAt,
   stationPlace,
   stopChoices,
   transitLeg,
@@ -545,5 +546,28 @@ describe('starting at a station', () => {
     expect(connectorEnds(station, platform, 'forward')).toBeNull();
     expect(needsConnector(station, { ...platform, stopId: 'BUS' })).toBe(true);
     expect(needsConnector({ lat: 37.4, lon: -122.1 }, platform)).toBe(true);
+  });
+
+  it("is where you are, if you're within 75 m of a rail, ferry or light rail station", () => {
+    const at = (lat: number, lon: number, tier: Station['tier'] = 'rail', id = 'S') => ({
+      id,
+      name: id,
+      lat,
+      lon,
+      tier,
+      agencies: [],
+      color: null,
+      stops: [id],
+    });
+    const rail = at(37.4, -122.1, 'rail', 'RAIL');
+    const ferry = at(37.4006, -122.1, 'ferry', 'FERRY'); // 67 m north of the rail station
+    const bus = at(37.40005, -122.1, 'bus', 'BUS'); // 6 m north
+    const here = { lat: 37.4001, lon: -122.1 }; // 11 m north
+    expect(stationAt([ferry, bus, rail], here)?.id).toBe('RAIL');
+    expect(stationAt([ferry, bus], here)?.id).toBe('FERRY'); // 56 m: buses don't count
+    expect(stationAt([bus], here)).toBeNull();
+    expect(stationAt([at(37.4, -122.1, 'tram', 'VTA')], here)?.id).toBe('VTA');
+    expect(stationAt([rail], { lat: 37.4007, lon: -122.1 })).toBeNull(); // 78 m
+    expect(stationAt([], here)).toBeNull();
   });
 });

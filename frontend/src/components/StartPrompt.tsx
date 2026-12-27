@@ -6,6 +6,12 @@ interface Props {
   onTime: (value: string) => void;
   /** Close this and choose the place by clicking the map (a banner over it says so). */
   onChooseOnMap: () => void;
+  /** Start where you are; absent when the browser can't tell. */
+  onUseLocation?: () => void;
+  /** Waiting for the browser to say where you are. */
+  locating?: boolean;
+  /** Set the date and time to now. */
+  onNow: () => void;
   onOpenPlan: () => void;
   /** What Undo would undo ("Undo clear plan"), when the start was just cleared. */
   undoText?: string | null;
@@ -16,8 +22,9 @@ interface Props {
 
 /**
  * Before there's a start point (a first visit, or after clearing the start): where and when the
- * trip starts, before the rest of the app. The time is set here; the place is chosen on the
- * map. Escape goes to the map too, as there's nothing else to do without a start.
+ * trip starts, before the rest of the app. The time is set here (Now for the current minute);
+ * the place is chosen on the map, or is where you are. Escape goes to the map too, as there's
+ * nothing else to do without a start.
  */
 export function StartPrompt(props: Props) {
   const { timeInput, onTime, onChooseOnMap } = props;
@@ -54,16 +61,21 @@ export function StartPrompt(props: Props) {
             {props.message}
           </p>
         )}
-        <label className="field">
-          Date and Time
-          <input
-            type="datetime-local"
-            value={timeInput}
-            onChange={(e) => onTime(e.target.value)}
-            onFocus={() => setTyping(true)}
-            onBlur={() => setTyping(false)}
-          />
-        </label>
+        <div className="row align-end">
+          <label className="field grow">
+            Date and Time
+            <input
+              type="datetime-local"
+              value={timeInput}
+              onChange={(e) => onTime(e.target.value)}
+              onFocus={() => setTyping(true)}
+              onBlur={() => setTyping(false)}
+            />
+          </label>
+          <button type="button" className="secondary" onClick={props.onNow}>
+            Now
+          </button>
+        </div>
         {!typing && timeInput && !plausible && (
           <p className="hint">Choose a date within {PLAUSIBLE_YEARS} years of today.</p>
         )}
@@ -71,6 +83,16 @@ export function StartPrompt(props: Props) {
           <button ref={choose} type="button" disabled={!plausible} onClick={onChooseOnMap}>
             Choose location on the map
           </button>
+          {props.onUseLocation && (
+            <button
+              type="button"
+              className="secondary"
+              disabled={!plausible || props.locating}
+              onClick={props.onUseLocation}
+            >
+              {props.locating ? 'Finding you…' : 'Use my location'}
+            </button>
+          )}
           <span className="muted">
             or{' '}
             <button type="button" className="link" onClick={props.onOpenPlan}>

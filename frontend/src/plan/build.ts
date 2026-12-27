@@ -53,6 +53,22 @@ export function stationPlace(station: Station): Place {
   };
 }
 
+/**
+ * The station you're at, for starting from your location: the nearest rail, ferry or light
+ * rail station within SAME_PLACE_M of you, as a station's stops are all within that of its
+ * point. Not bus stops: in a city there's one that near almost anywhere. Null if none is.
+ */
+export function stationAt(stations: Station[], point: { lat: number; lon: number }) {
+  let nearest: Station | null = null;
+  let nearestM = SAME_PLACE_M;
+  for (const station of stations) {
+    if (station.tier === 'bus') continue;
+    const m = distanceM(station, point);
+    if (m <= nearestM) [nearest, nearestM] = [station, m];
+  }
+  return nearest;
+}
+
 /** Default label for a point picked on the map: the nearest stop if close, else coordinates. */
 export function pinName(point: { lat: number; lon: number }, nearest?: NearbyStop | null): string {
   if (nearest && nearest.distance_m <= NEAR_STOP_M) return `Near ${nearest.name}`;
